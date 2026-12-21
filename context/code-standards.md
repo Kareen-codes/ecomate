@@ -193,7 +193,7 @@ if (amount < minBid) throw new AppError("BID_TOO_LOW", 409);
 | `ONBOARDING_REQUIRED`, `FORBIDDEN` | 403 |
 | `NOT_FOUND` | 404 |
 | `VALIDATION_ERROR`, `UPLOAD_INVALID` | 400 |
-| `CONFLICT`, `PROOF_CODE_INVALID`, `INSUFFICIENT_POINTS`, `SLOT_LIMIT`, `BID_TOO_LOW`, `LISTING_CLOSED`, `INVALID_TRANSITION` | 409 |
+| `CONFLICT`, `DISPLAY_NAME_REQUIRED`, `PROOF_CODE_INVALID`, `INSUFFICIENT_POINTS`, `SLOT_LIMIT`, `BID_TOO_LOW`, `LISTING_CLOSED`, `INVALID_TRANSITION` | 409 |
 | `RATE_LIMITED` | 429 |
 | `INTERNAL_ERROR` | 500 |
 
@@ -219,7 +219,7 @@ if (amount < minBid) throw new AppError("BID_TOO_LOW", 409);
 
 ## Research Events
 
-Event names are fixed. Never invent a new name without adding it here first. Events are stored in `research_events` (`payload` jsonb). They never contain email, name, or user id. Every event records arm and phase at write time. Exports and PostHog use the pseudonym.
+Event names are fixed. Never invent a new name without adding it here first. Events are stored in `research_events` (`payload` jsonb), with the actor linked only through the table's internal `user_id` relation. Payloads never contain email, name, or user id. Every event records arm and phase at write time. Exports and PostHog use the HMAC pseudonym, never the raw user id.
 
 | Event | When | Written by |
 |---|---|---|
@@ -284,6 +284,26 @@ export const config = {
   BID_LIMIT_PER_MIN: 10,
   PERSONAL_CHALLENGE_CADENCE_DAYS: 7,
   TIMEZONE: "Africa/Lagos",
+  AUCTION_DURATION_HOURS: [24, 48, 72],
+  AUCTION_DEFAULT_DURATION_HOURS: 48,
+  LISTING_FEE: 20,
+  DAILY_EARN_CAP: 100,
+  MIN_BID_INCREMENT: 5,
+  AUDIT_SAMPLE_RATE: 0.2,
+  ALLOWED_MIME: ["image/jpeg", "image/png", "image/webp"],
+  GUIDE_STEP_MAX: 4,
+  MEETUP_NOTE_MAX_CHARS: 200,
+  COMMENT_MAX_CHARS: 500,
+  PAY_WINDOW_HOURS: 72,
+  PROOF_CODE_LENGTH: 6,
+  PROOF_CODE_TTL_MINUTES: 30,
+  PROOF_CODE_ALPHABET: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+  SIGNED_URL_TTL_SECONDS: 300,
+  POLL_INTERVALS_MS: {
+    reviewQueue: 15_000,
+    notifications: 30_000,
+    activeListing: 10_000,
+  },
 } as const;
 
 export const ARM_RULES = {
@@ -293,7 +313,7 @@ export const ARM_RULES = {
 } as const;
 ```
 
-Also in this file: `CAPABILITIES`, `LISTING_FEE`, `DAILY_EARN_CAP`, `MIN_BID_INCREMENT`, `AUDIT_SAMPLE_RATE`, `ALLOWED_MIME`, `COMMENT_MAX_CHARS`, `PAY_WINDOW_HOURS`, `CONSENT_VERSION`, `PROOF_CODE_LENGTH`, `PROOF_CODE_TTL_MINUTES`, `SIGNED_URL_TTL_SECONDS`, polling intervals. Import `config` wherever a value is needed.
+Also in this file: `CAPABILITIES`, `ARM_ASSIGNMENT_LOCK_ID`, and `ARM_RULES`. `CONSENT_VERSION` is imported from `shared/content/consent.ts`. The auction durations and default, audit rate, file MIME types, guide-step limit, meetup-note/comment limits, payment window, proof-code alphabet and limits, signed-URL TTL, and polling intervals above are the agreed project defaults. Import `config` wherever a value is needed.
 
 AI routing: `isRecycledArt` and confidence ≥ `AI_PASS` → ACTIVE. Confidence from `AI_REVIEW_MIN` up to `AI_PASS`, or an AI error after retries → `IN_REVIEW`. Anything lower → REJECTED.
 
@@ -310,7 +330,7 @@ AI routing: `isRecycledArt` and confidence ≥ `AI_PASS` → ACTIVE. Confidence 
 
 ## Import Aliases
 
-Use the `@/` alias (maps to `src/`). Never use relative imports that go up more than one level.
+Use the `@/` alias (maps to the repository root, as configured in `tsconfig.json`). Never use relative imports that go up more than one level.
 
 ```typescript
 // Correct
@@ -344,6 +364,7 @@ Approved dependencies:
 
 - `next`, `react`, `react-dom`, `typescript`
 - `tailwindcss`, `shadcn/ui` components, `lucide-react`, `@tanstack/react-table` (shadcn data table)
+- shadcn Base UI primitives and styling support: `@base-ui/react`, `class-variance-authority`, `cn`, `next-themes`, `sonner`
 - `@tanstack/react-query`, `react-hook-form`, `@hookform/resolvers`, `zod`
 - `@clerk/nextjs`
 - `drizzle-orm`, `drizzle-kit` (dev), `@neondatabase/serverless`

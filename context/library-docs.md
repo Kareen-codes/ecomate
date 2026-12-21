@@ -245,8 +245,8 @@ Return JSON: isRecycledArt, confidence (0 to 1), materials (list), reason (one s
 - Model name always from `GEMINI_MODEL`. Never hardcode
 - Listing photos are public in ImageKit, so pass the `uri`. Use base64 `data` only if a photo is private
 - Supported images: PNG, JPEG, WEBP, HEIC, HEIF. Inline requests max 20 MB
-- Always validate output with zod. A parse or API error is not a rejection: set the listing PENDING_ADMIN
-- Pass threshold is `AI_PASS_CONFIDENCE` in config.ts
+- Always validate output with zod. A parse or API error is not a rejection: set the listing IN_REVIEW
+- Pass threshold is `AI_PASS` and `AI_REVIEW_MIN` in server/config.ts
 - Verification runs only in `jobs/verify-listing.ts`
 - If the installed SDK has no `interactions`, use `models.generateContent` with `responseMimeType` and `responseJsonSchema`
 
@@ -264,7 +264,7 @@ import { getUploadAuthParams } from "@imagekit/next/server";
 
 const { token, expire, signature } = getUploadAuthParams({
   privateKey: process.env.IMAGEKIT_PRIVATE_KEY!,
-  publicKey: process.env.IMAGEKIT_PUBLIC_KEY!,
+  publicKey: process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY!,
 });
 // return { token, expire, signature, publicKey }
 ```
@@ -294,7 +294,7 @@ import ImageKit from "@imagekit/nodejs";
 
 const client = new ImageKit({ privateKey: process.env.IMAGEKIT_PRIVATE_KEY! });
 const url = client.helper.buildSrc({
-  urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT!,
+  urlEndpoint: process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT!,
   src: filePath,
   signed: true,
   expiresIn: SIGNED_URL_TTL_SECONDS,
@@ -359,7 +359,7 @@ const form = useForm<SubmissionInput>({ resolver: zodResolver(submissionSchema) 
 
 - Zod 4. Resolvers version must support it
 - One schema per payload in `schemas/`. The route and the form import the same file
-- Routes parse with `schema.parse(body)`. A failure becomes `VALIDATION` (400)
+- Routes parse with `schema.parse(body)`. A failure becomes `VALIDATION_ERROR` (400)
 - Never trust client validation. Server always re-validates
 
 ---

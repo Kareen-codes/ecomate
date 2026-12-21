@@ -1,0 +1,1 @@
+export const adminSummaryQueryKey = ["admin", "summary"] as const;
