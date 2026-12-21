@@ -12,13 +12,14 @@ Read in this exact order before any implementation:
 
 1. context/project-overview.md
 2. context/architecture.md
-3. context/ui-tokens.md
-4. context/ui-rules.md
-5. context/ui-registry.md
-6. context/code-standards.md
-7. context/library-docs.md
-8. context/build-plan.md
-9. context/progress-tracker.md
+3. context/detailed-architecture/*
+4. context/ui-tokens.md
+5. context/ui-rules.md
+6. context/ui-registry.md
+7. context/code-standards.md
+8. context/library-docs.md
+9. context/build-plan.md
+10. context/progress-tracker.md
 
 ## Rules That Never Change
 

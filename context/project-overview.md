@@ -28,6 +28,7 @@ Each user is assigned one arm at onboarding. Never changes.
 | EcoPoints, demo rewards, auction | – | ✓ | ✓ |
 | Points credited | never | on submission | only after admin approval |
 | Community challenges | – | – | ✓ |
+| Leaderboard (weekly top 10) | – | – | ✓ |
 | Personalised incentives | – | – | ✓ |
 
 - Rules, caps, fees identical wherever a component exists
@@ -43,10 +44,12 @@ Each user is assigned one arm at onboarding. Never changes.
 /sign-in               → Clerk auth
 /onboarding            → Consent, baseline survey, reward preferences
 /home                  → Arm-based home
+/guides                → Category list
 /guides/[category]     → Education guide
 /log                   → Submit activity with proof
 /submissions           → Submission history + status
 /challenges            → Community challenges (C)
+/challenges/leaderboard → Weekly top 10 (C)
 /challenges/[id]       → Detail, progress, comment thread (C)
 /auction               → Listings, filters, sort (B, C)
 /auction/[id]          → Listing, bids, meetup spot, handover (B, C)
@@ -64,15 +67,17 @@ Each user is assigned one arm at onboarding. Never changes.
 
 ## Navigation
 
-Mobile-first. Bottom nav on mobile, top nav on desktop. Items come from the arm capability map in config.ts.
+Mobile-first. From `lg`, a collapsible left sidebar. Below `lg`, a top header and a bottom nav. Items come from the arm capability map in config.ts. Guides and Submissions are not nav items: they sit inside Log and Home.
 
 ```
-A: Home    Log    Guides
-B: Home    Log    Auction    Rewards    Wallet
-C: Home    Log    Challenges    Auction    Rewards    Wallet
+Order: Home, Log, Challenges (C), Auction (B, C), Wallet (B, C), Rewards (B, C)
+Bottom nav shows the first 4 allowed items. If more than 5 are allowed, the rest go under More
+A: Home    Log
+B: Home    Log    Auction    Wallet    Rewards
+C: Home    Log    Challenges    Auction    More (Wallet, Rewards)
 ```
 
-Admin pages: separate top nav, ADMIN only.
+Admin: left sidebar, ADMIN only. Moderation: Review queue, Appeals. Operations: Challenges, Study and export.
 
 ---
 
@@ -82,7 +87,7 @@ Admin pages: separate top nav, ADMIN only.
 
 - Sign up via Clerk
 - Accept consent text. States rewards are demos with no real value
-- Server assigns arm: balanced random
+- Server assigns arm on consent: balanced random
 - Complete baseline survey (attitude + knowledge) before first activity
 - Arm C only: pick preferred reward types
 - Redirect to /home
@@ -107,6 +112,8 @@ Admin pages: separate top nav, ADMIN only.
 
 - One per week, picked in rotation from 3 to 7 seeded templates
 - Same challenge for every user. Completed individually via proof flow
+- Each template needs `target_count` logs in the week (default 3). Every log is a normal submission with 2 photos and a proof code
+- Bonus points paid once when the target is reached. Logs earn normal category points on their own
 - Cadence is config (default 7 days). Bi-weekly or monthly = config change, no new feature
 - Stops in FOLLOW_UP, so later logging shows voluntary habit
 
@@ -115,6 +122,9 @@ Admin pages: separate top nav, ADMIN only.
 - Admin creates for a Sponsor: title, type (Quantity / Action / Community), dates, target, reward
 - User joins once. Shared progress bar
 - One comment thread per challenge
+- Optional meetup note on a challenge (place and time, plain text). Members only. No event feature
+- Joining needs a display name: custom username or first name + last initial. Set once. Also needed before a first auction listing
+- Leaderboard: weekly top 10 by approved community-challenge logs, plus the user's own rank. Only users with a display name appear. No balances
 
 ### EcoPoints (B, C)
 
@@ -205,7 +215,7 @@ Admin pages: separate top nav, ADMIN only.
 - Weekly personal challenge
 - Community challenges with shared progress and comment thread (C)
 - EcoPoints ledger with daily earn cap (B, C)
-- Badges for milestones (B, C). List supplied by Kareen
+- Badges for milestones (B, C). List supplied by me
 - Demo reward catalogue (B, C)
 - Personalised incentives: reward preferences order catalogue and home (C)
 - Recycled-art auction with AI check, appeal, listing slots, bid holds, filters, sort (B, C)
@@ -226,7 +236,7 @@ Admin pages: separate top nav, ADMIN only.
 - Real reward fulfilment
 - In-app payments or escrow
 - Cashback
-- Student-created teams, join codes, leaderboards
+- Student-created teams, join codes
 - Sponsor login. Admin acts on Sponsor's behalf
 - AI review of challenge proof
 - Face or biometric checks, video proof
@@ -239,25 +249,26 @@ Admin pages: separate top nav, ADMIN only.
 ## Research Events
 
 ```typescript
-consent_accepted; // { userId }
-arm_assigned; // { userId, arm }
-survey_submitted; // { userId, phase }
-session_started; // { userId }
-guide_viewed; // { userId, category }
-submission_created; // { userId, submissionId, category }
-submission_reviewed; // { userId, submissionId, decision, reasonCode }
-submission_audited; // { userId, submissionId, decision }
-ecopoints_credited; // { userId, amount, clamped }
-challenge_joined; // { userId, challengeId }
-challenge_completed; // { userId, challengeId, kind }
-reward_redeemed; // { userId, rewardId, cost }
-listing_created; // { userId, listingId }
-listing_verified; // { userId, listingId, result }
-bid_placed; // { userId, listingId, amount }
-handover_confirmed; // { userId, listingId, role }
+consent_accepted; // {}
+arm_assigned; // { arm }
+survey_submitted; // { phase }
+session_started; // {}
+guide_viewed; // { category }
+submission_created; // { submissionId, category }
+submission_reviewed; // { submissionId, decision, reasonCode }
+submission_audited; // { submissionId, decision }
+ecopoints_credited; // { requested, credited, clamped }
+challenge_joined; // { challengeId }
+challenge_completed; // { challengeId, kind }
+reward_redeemed; // { rewardId, cost }
+listing_created; // { listingId }
+listing_verified; // { listingId, result }
+bid_placed; // { listingId, amount }
+handover_confirmed; // { listingId, role }
 ```
 
-- Every event also stores arm, phase, timestamp
+- The actor is linked internally through `research_events.user_id`; event payloads never include user ids, names, or email
+- Every event also stores arm, phase, and timestamp. Exports and PostHog use the HMAC pseudonym instead of the raw user id
 - Fixed list. No ad-hoc events
 
 ---

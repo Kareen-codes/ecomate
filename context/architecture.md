@@ -9,7 +9,7 @@
 | Database           | Neon Postgres             | Serverless Postgres                                      |
 | ORM                | Drizzle ORM               | Schema, queries, migrations                              |
 | Auth               | Clerk                     | Sign-up, sessions, route protection                      |
-| Background jobs    | Trigger.dev               | AI verification, delayed auction close                   |
+| Background jobs    | Trigger.dev               | AI Verification, delayed auction close                   |
 | AI model           | Gemini (vision)           | Recycled-art check on listing photos                     |
 | Images             | ImageKit                  | Proof photos, listing photos                             |
 | Data fetching      | TanStack Query            | Client cache + polling. No WebSockets                    |
@@ -27,130 +27,152 @@
 ```
 /
 ├── AGENTS.md
-├── config.ts                                  → All tunable constants + arm capability map
-├── proxy.ts                                   → Clerk clerkMiddleware (Next.js 16)
-├── instrumentation-client.ts                  → PostHog browser init
-├── trigger.config.ts                          → Trigger.dev config, dirs: ["./jobs"]
+├── trigger.config.ts                          → Trigger.dev config, dirs: ["./server/jobs"]
+├── drizzle.config.ts
+├── .env.example
 ├── context/
 │   ├── project-overview.md
 │   ├── architecture.md
-│   ├── data-model.md
-│   ├── auth-access.md
-│   ├── api-and-modules.md
+│   ├── detailed-architecture/
+│   │   ├── data-model.md
+│   │   ├── auth-access.md
+│   │   └── api-and-modules.md
+│   ├── library-docs.md
 │   ├── code-standards.md
 │   ├── build-plan.md
 │   └── progress-tracker.md
-├── app/
-│   ├── layout.tsx                             → Root layout, Clerk + Query providers
-│   ├── page.tsx                               → Landing
-│   ├── (auth)/
-│   │   ├── sign-in/[[...sign-in]]/page.tsx
-│   │   └── sign-up/[[...sign-up]]/page.tsx
-│   ├── (app)/
-│   │   ├── onboarding/page.tsx                → Consent, baseline survey, reward preferences
-│   │   ├── home/page.tsx                      → Arm-based home
-│   │   ├── guides/[category]/page.tsx
-│   │   ├── log/page.tsx                       → Submit activity with proof
-│   │   ├── submissions/page.tsx
-│   │   ├── challenges/page.tsx                → Arm C
-│   │   ├── challenges/[id]/page.tsx           → Arm C
-│   │   ├── auction/page.tsx                   → Arms B, C
-│   │   ├── auction/[id]/page.tsx
-│   │   ├── auction/new/page.tsx
-│   │   ├── rewards/page.tsx                   → Arms B, C
-│   │   ├── wallet/page.tsx                    → Arms B, C
-│   │   └── survey/[phase]/page.tsx
-│   ├── (admin)/admin/
-│   │   ├── review/page.tsx                    → Proof review + audit queue
-│   │   ├── appeals/page.tsx
-│   │   ├── challenges/page.tsx                → Sponsors + challenges
-│   │   └── study/page.tsx                     → Phase switch, arm counts, export
-│   └── api/
-│       ├── me/route.ts                        → Current user, arm, phase, capabilities
-│       ├── onboarding/route.ts                → Consent, arm assignment, baseline survey
-│       ├── surveys/route.ts
-│       ├── uploads/auth/route.ts              → ImageKit signed upload params
-│       ├── proof-codes/route.ts               → Issue one-time proof code
-│       ├── submissions/route.ts
-│       ├── challenges/route.ts
-│       ├── challenges/[id]/join/route.ts
-│       ├── challenges/[id]/comments/route.ts
-│       ├── wallet/route.ts
-│       ├── rewards/route.ts
-│       ├── rewards/[id]/redeem/route.ts
-│       ├── auction/listings/route.ts
-│       ├── auction/listings/[id]/route.ts
-│       ├── auction/listings/[id]/bids/route.ts
-│       ├── auction/listings/[id]/appeal/route.ts
-│       ├── auction/listings/[id]/handover/route.ts
-│       ├── notifications/route.ts
-│       ├── events/route.ts                    → Client events: guide_viewed, session_started
+├── Root-level application sources (visual grouping; not a directory)
+│   ├── proxy.ts                               → Clerk clerkMiddleware (Next.js 16)
+│   ├── instrumentation-client.ts              → PostHog browser init
+│   ├── app/
+│   │   ├── layout.tsx                             → Root layout, Clerk provider
+│   │   ├── providers.tsx                          → TanStack Query provider
+│   │   ├── page.tsx                               → Landing
+│   │   ├── (auth)/
+│   │   │   ├── sign-in/[[...sign-in]]/page.tsx
+│   │   │   └── sign-up/[[...sign-up]]/page.tsx
+│   │   ├── (app)/
+│   │   │   ├── onboarding/page.tsx                → Consent, baseline survey, reward preferences
+│   │   │   ├── home/page.tsx                      → Arm-based home
+│   │   │   ├── guides/page.tsx                    → Category list
+│   │   │   ├── guides/[category]/page.tsx
+│   │   │   ├── log/page.tsx                       → Submit activity with proof
+│   │   │   ├── submissions/page.tsx
+│   │   │   ├── challenges/page.tsx                → Arm C
+│   │   │   ├── challenges/leaderboard/page.tsx    → Arm C
+│   │   │   ├── challenges/[id]/page.tsx           → Arm C
+│   │   │   ├── auction/page.tsx                   → Arms B, C
+│   │   │   ├── auction/[id]/page.tsx
+│   │   │   ├── auction/new/page.tsx
+│   │   │   ├── rewards/page.tsx                   → Arms B, C
+│   │   │   ├── wallet/page.tsx                    → Arms B, C
+│   │   │   └── survey/[phase]/page.tsx
+│   │   ├── (admin)/admin/
+│   │   │   ├── review/page.tsx                    → Proof review + audit queue
+│   │   │   ├── appeals/page.tsx
+│   │   │   ├── challenges/page.tsx                → Sponsors + challenges
+│   │   │   └── study/page.tsx                     → Phase switch, arm counts, export
+│   │   └── api/
+│   │       ├── me/route.ts                        → Current user, arm, phase, capabilities
+│   │       ├── onboarding/consent/route.ts        → Consent + arm assignment
+│   │       ├── onboarding/complete/route.ts       → Baseline survey, reward preferences
+│   │       ├── surveys/route.ts
+│   │       ├── uploads/auth/route.ts              → ImageKit signed upload params
+│   │       ├── proof-codes/route.ts               → Issue one-time proof code
+│   │       ├── submissions/route.ts
+│   │       ├── challenges/route.ts
+│   │       ├── challenges/leaderboard/route.ts
+│   │       ├── challenges/[id]/route.ts
+│   │       ├── challenges/[id]/join/route.ts
+│   │       ├── challenges/[id]/comments/route.ts
+│   │       ├── me/display-name/route.ts
+│   │       ├── wallet/route.ts
+│   │       ├── rewards/route.ts
+│   │       ├── rewards/[id]/redeem/route.ts
+│   │       ├── auction/listings/route.ts
+│   │       ├── auction/listings/[id]/route.ts
+│   │       ├── auction/listings/[id]/bids/route.ts
+│   │       ├── auction/listings/[id]/appeal/route.ts
+│   │       ├── auction/listings/[id]/handover/route.ts
+│   │       ├── notifications/route.ts
+│   │       ├── events/route.ts                    → Client events: guide_viewed, session_started
+│   │       └── admin/
+│   │           ├── submissions/route.ts               → Review + audit queue (polled)
+│   │           ├── submissions/[id]/review/route.ts
+│   │           ├── summary/route.ts
+│   │           ├── appeals/route.ts
+│   │           ├── appeals/[id]/route.ts
+│   │           ├── challenges/route.ts
+│   │           ├── study/phase/route.ts
+│   │           ├── study/survey/route.ts              → Open END or FOLLOW_UP survey
+│   │           └── export/route.ts
+│   ├── server/                                → Server-only. Every file imports "server-only"
+│   │   ├── config.ts                          → Constants, CAPABILITIES, ARM_RULES
+│   │   ├── auth/                              → Clerk helpers, requireUser, requireOnboarded, requireRole, requireCapability
+│   │   ├── db/
+│   │   │   ├── index.ts                       → createDb(), withDb() (neon-serverless Pool)
+│   │   │   ├── schema/                        → One file per domain
+│   │   │   ├── migrations/
+│   │   │   └── seed.ts
+│   │   ├── lib/
+│   │   │   ├── http.ts                        → handle(), ok()
+│   │   │   ├── errors.ts                      → AppError
+│   │   │   ├── time.ts                        → Lagos day and week helpers
+│   │   │   ├── arcjet.ts
+│   │   │   ├── posthog.ts                     → posthog-node client
+│   │   │   └── requestContext.ts              → AsyncLocalStorage for request events
+│   │   ├── modules/                           → Business logic. Each has a single index.ts entry
+│   │   │   ├── ledger/                        → earn, spend, hold, release, transfer
+│   │   │   ├── submissions/                   → create, review, audit selection, proof codes
+│   │   │   ├── challenges/                    → community + weekly, progress, leaderboard
+│   │   │   ├── rewards/                       → demo catalogue + redeem
+│   │   │   ├── auction/                       → listings, bids, close, handover
+│   │   │   ├── study/                         → arm assignment, phase, surveys, research events, export
+│   │   │   ├── education/                     → guides
+│   │   │   ├── profile/                       → display name
+│   │   │   ├── notifications/
+│   │   │   ├── files/                         → ImageKit upload auth, file verification, signed URLs
+│   │   │   └── ai-verification/               → Gemini recycled-art check
+│   │   └── jobs/
+│   │       ├── verifyListing.ts               → Calls ai-verification, then auction
+│   │       └── closeAuction.ts                → Delayed close at ends_at
+│   ├── shared/
+│   │   ├── schemas/                           → zod schemas per domain, shared by routes and forms
+│   │   └── types/
+│   ├── hooks/                                 → TanStack Query hooks
+│   └── components/
+│       ├── ui/                                → shadcn/ui components only
+│       ├── layout/
+│       ├── onboarding/
+│       ├── logging/
+│       ├── challenges/
+│       ├── auction/
+│       ├── rewards/
+│       ├── wallet/
 │       └── admin/
-│           ├── submissions/route.ts               → Review + audit queue (polled)
-│           ├── submissions/[id]/review/route.ts
-│           ├── appeals/[id]/route.ts
-│           ├── challenges/route.ts
-│           ├── study/phase/route.ts
-│           ├── study/survey/route.ts              → Open END or FOLLOW_UP survey
-│           └── export/route.ts
-├── modules/
-│   ├── ledger/                                → earn, spend, hold, release, transfer
-│   ├── submissions/                           → create, review, audit selection, proof codes
-│   ├── challenges/                            → community + weekly, progress
-│   ├── rewards/                               → demo catalogue + redeem
-│   ├── auction/                               → listings, bids, close, handover
-│   ├── study/                                 → arm assignment, phase, surveys, research events, export
-│   ├── education/                             → guides
-│   └── notifications/
-├── jobs/
-│   ├── verify-listing.ts                      → Gemini recycled-art check
-│   └── close-auction.ts                       → Delayed close at ends_at
-├── db/
-│   ├── schema.ts
-│   ├── index.ts                               → Drizzle client (neon-serverless Pool)
-│   ├── migrations/
-│   └── seed.ts
-├── schemas/                                   → zod schemas shared by routes and forms
-├── components/
-│   ├── ui/                                    → shadcn/ui components only
-│   ├── layout/
-│   ├── onboarding/
-│   ├── logging/
-│   ├── challenges/
-│   ├── auction/
-│   ├── rewards/
-│   ├── wallet/
-│   └── admin/
-├── lib/
-│   ├── handle.ts                              → Route wrapper, AppError mapping
-│   ├── errors.ts                              → AppError
-│   ├── access.ts                              → requireUser, requireRole, requireCapability
-│   ├── imagekit.ts
-│   ├── gemini.ts
-│   ├── arcjet.ts
-│   ├── posthog-server.ts
-│   ├── request-context.ts                     → AsyncLocalStorage for request events
-│   └── utils.ts
-├── types/
-│   └── index.ts
 └── tests/
 ```
+
+All entries under the root-level application sources grouping are direct children of `/`; this repository does not use a `src/` directory. The `@/` alias maps to the repository root as configured in `tsconfig.json`.
+
 
 ---
 
 ## System Boundaries
 
-| Folder        | Owns                                                                                          |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| `app/`        | Pages and API route handlers only. Routes validate input, call one module function, return. Pages may call module read functions via `withDb()`. |
-| `modules/`    | All business logic and DB writes. Nothing here touches React or `Request`.                    |
-| `jobs/`       | Trigger.dev tasks. Call modules. Contain no business rules of their own.                      |
-| `db/`         | Schema, `createDb()`, `withDb()`, migrations, seed. `handle()`, jobs and Server Components create the client. |
-| `schemas/`    | zod schemas. One schema per payload, shared by route and form.                                |
-| `components/` | UI only. No data fetching logic. No direct DB calls.                                          |
-| `lib/`        | Third party client setup, route wrapper, access guards, shared utilities.                     |
-| `config.ts`   | Constants and the arm capability map. No magic numbers elsewhere.                             |
-| `types/`      | TypeScript types shared across the project.                                                   |
+| Folder               | Owns                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `app/`               | Pages and API route handlers only. Routes validate input, call one module function, return. Pages may call module read functions via `withDb()`. |
+| `server/modules/`    | All business logic and DB writes. Nothing here touches React or `Request`.                    |
+| `server/jobs/`       | Trigger.dev tasks. Call modules. Contain no business rules of their own.                      |
+| `server/db/`         | Schema, `createDb()`, `withDb()`, migrations, seed.                                           |
+| `server/lib/`        | Route wrapper, errors, time helpers, Arcjet, PostHog server client, request context.          |
+| `server/auth/`       | Clerk helpers and access guards.                                                              |
+| `server/config.ts`   | Constants, `CAPABILITIES`, `ARM_RULES`. No magic numbers elsewhere.                           |
+| `shared/`            | zod schemas and types used by both server and client. No server imports.                      |
+| `hooks/`             | TanStack Query hooks. The only place the client fetches.                                      |
+| `components/`        | UI only. No data fetching logic. No direct DB calls.                                          |
+
 
 ---
 
@@ -165,7 +187,7 @@ TanStack Query mutation → fetch API route
         ↓
 handle() wrapper: auth, rate limit, onboarding gate, arm capability, zod parse, opens db
         ↓
-Module function in modules/
+Module function in server/modules/
         ↓
 Drizzle transaction (Pool driver)
         ↓
@@ -181,11 +203,13 @@ Clerk sign-up
         ↓
 First request upserts users row by clerk_id
         ↓
-POST /api/onboarding: consent accepted
+POST /api/onboarding/consent: consent saved
         ↓
-modules/study assigns arm (balanced random) — once, immutable
+server/modules/study assigns arm (balanced random, advisory lock) — once, immutable
         ↓
-Baseline survey saved
+UI reads capabilities from the response
+        ↓
+POST /api/onboarding/complete: baseline survey saved
         ↓
 Arm C only: reward preferences saved
         ↓
@@ -235,7 +259,9 @@ Current challenge = templates[ floor((now - study.start) / cadence) % templates.
         ↓
 Computed on read. Nothing scheduled
         ↓
-Completion = normal submission linked to the template + week index
+Progress = logs linked to the template + week index, against target_count (default 3)
+        ↓
+Target reached: pay the template bonus once (arm B on the log, arm C on approval, arm A none)
 ```
 
 ### Reward Redemption (Arms B, C)
@@ -261,7 +287,7 @@ Gemini returns { isRecycledArt, confidence, reason }
         ↓
 Pass → listing ACTIVE, close-auction scheduled with delay until ends_at
 Fail → listing REJECTED, seller may appeal once
-Gemini error → listing PENDING_ADMIN
+Gemini error → listing IN_REVIEW
         ↓
 Client polls listing status
 ```
@@ -359,7 +385,7 @@ Neon Postgres via Drizzle. Full columns, enums and constraints live in `context/
 - Protected routes: everything except `/`, `/sign-in`, `/sign-up`
 - `/admin/*` and `/api/admin/*`: ADMIN only
 - Role and arm live in the DB. Never in Clerk metadata
-- `proxy.ts` (Next.js 16) runs `clerkMiddleware()`. Public routes are listed there, everything else calls `auth.protect()`. Arm and role checks run again in every route via `lib/access.ts`
+- `proxy.ts` (Next.js 16) runs `clerkMiddleware()`. Public routes are listed there, everything else calls `auth.protect()`. Arm and role checks run again in every route via `server/auth/access.ts`
 - Details in `context/auth-access.md`
 
 ---
@@ -371,7 +397,7 @@ Pool driver only (WebSocket). Transactions need it. Never use neon-http. Node 22
 Pool lives for one request or one job run. Never module-level.
 
 ```typescript
-// db/index.ts
+// server/db/index.ts
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import * as schema from "./schema";
@@ -406,7 +432,7 @@ export async function withDb<T>(fn: (db: Db) => Promise<T>) {
 Single write path for EcoPoints. Caller opens the transaction. Ledger functions take `tx`.
 
 ```typescript
-// modules/ledger/earn.ts
+// server/modules/ledger/earn.ts
 export async function earn(tx: Tx, userId: string, requested: number, key: string, meta: object) {
   // 1. Lock first, so concurrent retries serialise
   const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
@@ -436,10 +462,10 @@ await db.transaction(async (tx) => {
 
 ## Background Job Pattern
 
-Tasks live in `jobs/`. Set `dirs: ["./jobs"]` in `trigger.config.ts`. Tasks call modules through `withDb()`.
+Tasks live in `server/jobs/`. Set `dirs: ["./server/jobs"]` in `trigger.config.ts`. Tasks call modules through `withDb()`.
 
 ```typescript
-// jobs/close-auction.ts
+// server/jobs/closeAuction.ts
 import { task } from "@trigger.dev/sdk";
 
 export const closeAuction = task({
@@ -454,9 +480,9 @@ await closeAuction.trigger({ listingId }, { delay: listing.endsAt, idempotencyKe
 ```
 
 ```typescript
-// jobs/verify-listing.ts — Gemini call lives here, never in a request
-const result = await verifyRecycledArt(photoUrl); // lib/gemini.ts, zod-validated output
-await withDb((db) => applyVerificationResult(db, listingId, result)); // modules/auction
+// server/jobs/verifyListing.ts — Gemini call lives here, never in a request
+const result = await verifyRecycledArt(photoUrl); // server/modules/ai-verification, zod-validated output
+await withDb((db) => applyVerificationResult(db, listingId, result)); // server/modules/auction
 ```
 
 ---
@@ -464,14 +490,14 @@ await withDb((db) => applyVerificationResult(db, listingId, result)); // modules
 ## Arm Capability Pattern
 
 ```typescript
-// config.ts
+// server/config.ts
 export const CAPABILITIES = {
   A: ["guides", "log", "weekly"],
   B: ["guides", "log", "weekly", "wallet", "rewards", "auction"],
   C: ["guides", "log", "weekly", "wallet", "rewards", "auction", "challenges", "personalisation"],
 } as const;
 
-// lib/access.ts
+// server/auth/access.ts
 export function requireCapability(user: User, cap: Capability) {
   if (!CAPABILITIES[user.arm].includes(cap)) throw new AppError("FORBIDDEN", 403);
 }
@@ -487,19 +513,19 @@ export function requireCapability(user: User, cap: Capability) {
 - ADMIN activity is never recorded or mirrored
 
 ```typescript
-// lib/request-context.ts — AsyncLocalStorage holds this request's events
-// modules/study/events.ts
+// server/lib/requestContext.ts — AsyncLocalStorage holds this request's events
+// server/modules/study/events.ts
 export async function recordEvent(tx: Tx, e: ResearchEvent) {
   await tx.insert(researchEvents).values(e);
   getStore().events.push(e);
 }
 
-// lib/handle.ts — after the handler succeeds
+// server/lib/http.ts — after the handler succeeds
 after(() => mirrorEvents(store.events));
 ```
 
 ```typescript
-// lib/posthog-server.ts — one module-scope client, reused
+// server/lib/posthog.ts — one module-scope client, reused
 import { PostHog } from "posthog-node";
 
 const client = new PostHog(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN!, {
@@ -542,7 +568,7 @@ posthog.init(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN!, {
 - Listing status, auction detail, review queue, notifications: `refetchInterval` via TanStack Query
 - Pass a function that returns `false` once the status is terminal
 - TanStack pauses polling in background tabs by default. Keep it
-- Intervals live in `config.ts`
+- Intervals live in `server/config.ts`
 
 ---
 
@@ -552,18 +578,18 @@ Rules the AI agent must never violate:
 
 - Route handlers contain no business logic. Components contain no DB logic.
 - Every mutation is an API route wrapped in `handle()`. No Server Actions.
-- `modules/` never imports from `components/` or `app/`. `jobs/` call modules only.
-- Only `modules/ledger` writes `ledger_entries` or `users.balance`.
+- `server/modules/` never imports from `components/`, `hooks/` or `app/`. `server/jobs/` call modules only.
+- Only `server/modules/ledger` writes `ledger_entries` or `users.balance`.
 - Every ledger write: caller-opened transaction, row lock on the user first, then idempotency check.
 - Modules take `db` or `tx` as first argument. Only `handle()`, jobs and Server Components create a db, via `createDb()` or `withDb()`. Never module-level.
 - Balance never below 0. Credits clamp to the daily cap. A clamped or zero credit still writes an entry.
 - Arm, role and phase are checked server-side on every route. Never trust the client.
 - Arm is set once at onboarding and never updated.
-- Research events are written only through `modules/study/events.ts`, inside the same transaction as the action, using the fixed 16 event names. No ad-hoc events.
+- Research events are written only through `server/modules/study/events.ts`, inside the same transaction as the action, using the fixed 16 event names. No ad-hoc events.
 - Research events always carry arm, phase and timestamp.
 - `research_events` in Postgres is the source of truth. PostHog is a mirror sent after commit. Mirror failure never fails a request. Distinct id is the pseudonym.
 - Trigger.dev tasks use idempotency keys. Tasks call modules through `withDb()`.
-- AI calls run only in `jobs/`. No request waits on AI. Gemini failure sends the listing to PENDING_ADMIN.
+- AI calls run only in `server/jobs/`. No request waits on AI. Gemini failure sends the listing to IN_REVIEW.
 - Proof photos are private. Signed URLs only for the owner and ADMIN.
 - App never processes, stores or escrows money. Auction payment is in person.
 - Rewards are demos. Every screen showing a reward renders the "Demo reward: no real value" label.
@@ -571,6 +597,6 @@ Rules the AI agent must never violate:
 - Proof codes are single use and expire.
 - Auction close and handover are idempotent. Status is checked under lock.
 - Export never contains names, emails or raw user ids.
-- Constants live in `config.ts`. No magic numbers.
+- Constants live in `server/config.ts`. No magic numbers.
 - Arcjet only on submissions, bids, listings, onboarding and auth routes.
 - All timestamps stored in UTC.
