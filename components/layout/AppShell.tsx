@@ -1,11 +1,11 @@
 "use client";
 
-import { UserButton } from "@clerk/nextjs";
+import { SignOutButton, UserButton } from "@clerk/nextjs";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronLeft, ChevronRight, Ellipsis, Leaf } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, Ellipsis, Leaf, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -50,7 +50,7 @@ function UserNavigationLink({
     <Link
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? item.label : undefined}
-      className={`flex h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-body font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"} ${collapsed ? "justify-center px-0" : ""}`}
+      className={`flex h-10 shrink-0 cursor-pointer items-center gap-3 rounded-lg px-3 text-body font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"} ${collapsed ? "justify-center px-0" : ""}`}
       href={item.href}
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}
@@ -68,11 +68,14 @@ function EcoPointsChip({ balance }: Readonly<{ balance: number | null }>) {
 
   return (
     <Link
-      className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-3 text-accent-foreground transition-colors duration-150 ease-out hover:bg-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-accent px-3 text-accent-foreground transition-colors duration-150 ease-out hover:bg-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       href="/wallet"
     >
+      <span className="flex size-5 items-center justify-center rounded-full bg-warning-subtle text-warning">
+        <Leaf aria-hidden="true" className="size-3.5" />
+      </span>
       <EcoPointsAmount amount={balance} className="text-accent-foreground" />
-      <span className="text-body font-medium">EcoPoints</span>
+      <span className="font-mono text-body font-medium tabular-nums">EP</span>
     </Link>
   );
 }
@@ -140,16 +143,20 @@ export function AppShell({ children }: AppShellProps) {
         aria-label="Main navigation"
         className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-card transition-[width] duration-150 ease-out lg:flex ${sidebarCollapsed ? "w-16" : "w-60"}`}
       >
-        <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-3">
+        <div
+          className={`flex h-14 items-center justify-between border-b border-border ${sidebarCollapsed ? "gap-1 px-1" : "gap-2 px-3"}`}
+        >
           <Link aria-label="EcoMate home" className="flex min-w-0 items-center gap-2" href="/home">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Leaf aria-hidden="true" className="size-5" />
+            <span
+              className={`flex shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground ${sidebarCollapsed ? "size-6" : "size-8"}`}
+            >
+              <Leaf aria-hidden="true" className={sidebarCollapsed ? "size-4" : "size-5"} />
             </span>
             {!sidebarCollapsed ? <span className="truncate text-h3 font-semibold text-foreground">EcoMate</span> : null}
           </Link>
           <Button
             aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-            className="shrink-0"
+            className={sidebarCollapsed ? "size-7" : "shrink-0"}
             size="icon-sm"
             variant="ghost"
             onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
@@ -158,7 +165,7 @@ export function AppShell({ children }: AppShellProps) {
           </Button>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+        <nav className="min-h-0 flex flex-1 flex-col gap-1 overflow-y-auto p-3">
           {navItems.map((item) => (
             <UserNavigationLink
               key={item.href}
@@ -169,16 +176,29 @@ export function AppShell({ children }: AppShellProps) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3 border-t border-border p-3">
-          <UserButton />
-          {!sidebarCollapsed ? (
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="truncate text-body font-semibold text-foreground">
-                {member.displayName ?? "EcoMate member"}
-              </span>
-              <span className="text-caption text-muted-foreground">Account and settings</span>
-            </div>
-          ) : null}
+        <div className="flex shrink-0 flex-col gap-2 border-t border-border p-3">
+          <div className="flex items-center gap-3">
+            <UserButton />
+            {!sidebarCollapsed ? (
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="truncate text-body font-semibold text-foreground">
+                  {member.displayName ?? "EcoMate member"}
+                </span>
+                <span className="text-caption text-muted-foreground">Account and settings</span>
+              </div>
+            ) : null}
+          </div>
+          <SignOutButton redirectUrl="/">
+            <Button
+              aria-label={sidebarCollapsed ? "Log out" : undefined}
+              className={`w-full ${sidebarCollapsed ? "justify-center px-0" : "justify-start"}`}
+              size={sidebarCollapsed ? "icon" : "sm"}
+              variant="ghost"
+            >
+              <LogOut aria-hidden="true" />
+              {!sidebarCollapsed ? <span>Log out</span> : null}
+            </Button>
+          </SignOutButton>
         </div>
       </aside>
 

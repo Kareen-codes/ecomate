@@ -75,11 +75,11 @@ user_id, text_version text, accepted_at.
 
 ### `activity_categories`
 
-name (unique), base_points int, is_active bool.
+name (unique), summary text, base_points int, is_active bool.
 
 ### `guides`
 
-category_id, title, steps text[] (max 4), common_mistakes text.
+category_id, title, steps text[] (max 4), common_mistakes text, what_counts text[], what_doesnt text[].
 
 ### `proof_codes`
 

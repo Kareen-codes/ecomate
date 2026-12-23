@@ -143,6 +143,15 @@ describe("responsive application shells", () => {
     expect(markup).toContain("More navigation");
     expect(markup).toContain("3");
     expect(markup).toContain("125");
+    expect(markup).toContain("EP");
+    expect(markup).toContain("bg-warning-subtle text-warning");
+    expect(markup).not.toContain("EcoPoints</span>");
+    expect(markup).toContain("Log out");
+    expect(markup).toContain("overflow-y-auto");
+    expect(markup).toContain("shrink-0");
+    expect(markup).toContain(
+      'href="/wallet" class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-accent',
+    );
     expect(markup).toContain("cursor-pointer");
     expect(markup).toContain("lg:flex");
     expect(markup).toContain("lg:hidden");

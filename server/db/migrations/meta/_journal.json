@@ -29,6 +29,13 @@
       "when": 1797515329917,
       "tag": "0003_append_only_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798033806390,
+      "tag": "0004_guides_content",
+      "breakpoints": true
     }
   ]
 }

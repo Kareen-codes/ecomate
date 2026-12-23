@@ -1,23 +1,33 @@
-import { Leaf } from "lucide-react";
+import { Suspense, type JSX } from "react";
+import { HomeDashboard } from "@/components/home/HomeDashboard";
 import { requirePage } from "@/server/auth/pageGuards";
 import { AppShell } from "@/components/layout/AppShell";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { PageHeader } from "@/components/shared/PageHeader";
-import type { JSX } from "react";
+import { ProtectedPageLoading } from "@/components/auth/ProtectedPageLoading";
+import { getCapabilities } from "@/server/config";
+import { withDb } from "@/server/db";
+import { listCategories } from "@/server/modules/education";
 
-export default async function HomePage(): Promise<JSX.Element> {
-  await requirePage({ role: "USER", onboarded: true });
+export default function HomePage(): JSX.Element {
+  return (
+    <Suspense fallback={<ProtectedPageLoading />}>
+      <HomePageContent />
+    </Suspense>
+  );
+}
+
+async function HomePageContent(): Promise<JSX.Element> {
+  const member = await requirePage({ role: "USER", onboarded: true });
+  const capabilities = getCapabilities(member.arm);
+  const categories = await withDb((db) => listCategories(db));
 
   return (
     <AppShell>
-      <PageHeader title="Home" description="Your EcoMate activity and progress." />
-      <section className="rounded-xl border border-border bg-card p-4 shadow-xs md:p-6">
-        <EmptyState
-          description="Your activity and weekly progress will appear here as you begin."
-          icon={Leaf}
-          title="Your home is ready"
-        />
-      </section>
+      <HomeDashboard
+        balance={capabilities.includes("wallet") ? member.balance : null}
+        canViewChallenges={capabilities.includes("challenges")}
+        categories={categories.slice(0, 3)}
+        displayName={member.displayName}
+      />
     </AppShell>
   );
 }

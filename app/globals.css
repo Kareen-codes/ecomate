@@ -175,6 +175,7 @@
   --color-onboarding-panel-border: var(--onboarding-panel-border);
   --color-onboarding-option-border: var(--onboarding-option-border);
   --color-onboarding-action: var(--onboarding-action);
+  --color-onboarding-action-hover: var(--onboarding-action-hover);
   --color-onboarding-action-foreground: var(--onboarding-action-foreground);
   --color-onboarding-disabled: var(--onboarding-disabled);
   --color-onboarding-disabled-foreground: var(--onboarding-disabled-foreground);

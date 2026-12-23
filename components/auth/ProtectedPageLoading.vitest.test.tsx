@@ -28,7 +28,9 @@ describe("protected page loading states", () => {
     expect(markup).toContain("bg-onboarding-canvas");
     expect(markup).toContain("rounded-2xl border border-onboarding-panel-border bg-onboarding-surface");
     expect(markup).toContain('aria-label="Preparing your onboarding steps"');
-    expect(markup).toContain("size-12 shrink-0 animate-spin text-primary");
+    expect(markup).toContain(
+      "size-12 shrink-0 animate-spin text-primary motion-reduce:animate-none",
+    );
     expect(markup).not.toContain(">Preparing your onboarding steps<");
   });
 

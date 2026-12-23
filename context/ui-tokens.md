@@ -106,6 +106,7 @@ These scoped tokens reproduce the supplied onboarding inspiration screens withou
 | `--onboarding-panel-border` | `#D1E1D7` | `border-onboarding-panel-border` |
 | `--onboarding-option-border` | `#D1E1D7` | `border-onboarding-option-border` |
 | `--onboarding-action` | `#2A8627` | `bg-onboarding-action`, `border-onboarding-action`, `text-onboarding-action`, `ring-onboarding-action`, `accent-onboarding-action` |
+| `--onboarding-action-hover` | `color-mix(in srgb, var(--onboarding-action) 90%, var(--onboarding-ink))` | `hover:bg-onboarding-action-hover` |
 | `--onboarding-action-foreground` | `#FFFFFF` | `text-onboarding-action-foreground` |
 | `--onboarding-disabled` | `#E8F0EB` | `bg-onboarding-disabled` |
 | `--onboarding-disabled-foreground` | `#ADB7B0` | `text-onboarding-disabled-foreground` |

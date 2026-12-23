@@ -19,6 +19,7 @@ export const activityCategories = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     name: text("name").notNull(),
+    summary: text("summary").notNull(),
     basePoints: integer("base_points").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -39,6 +40,8 @@ export const guides = pgTable(
     title: text("title").notNull(),
     steps: text("steps").array().notNull(),
     commonMistakes: text("common_mistakes").notNull(),
+    whatCounts: text("what_counts").array().notNull(),
+    whatDoesnt: text("what_doesnt").array().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
