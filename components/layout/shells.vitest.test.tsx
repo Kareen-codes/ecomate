@@ -143,6 +143,7 @@ describe("responsive application shells", () => {
     expect(markup).toContain("More navigation");
     expect(markup).toContain("3");
     expect(markup).toContain("125");
+    expect(markup).toContain("cursor-pointer");
     expect(markup).toContain("lg:flex");
     expect(markup).toContain("lg:hidden");
     expect(markup).toContain("lg:pl-60");
@@ -184,6 +185,7 @@ describe("responsive application shells", () => {
     expect(markup).toContain("Study and export");
     expect(markup).toContain('aria-label="6 pending"');
     expect(markup).toContain('aria-label="1 pending"');
+    expect(markup).toContain("cursor-pointer");
     expect(markup).toContain("Open admin navigation");
     expect(markup).toContain("lg:flex");
     expect(markup).toContain("lg:hidden");

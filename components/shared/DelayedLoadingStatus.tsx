@@ -24,25 +24,15 @@ export function DelayedLoadingStatus({
   }, []);
 
   return (
-    <p
+    <div
       aria-atomic="true"
       aria-live="polite"
       aria-label={isTakingLong ? longWaitMessage : label}
-      className={
-        isTakingLong
-          ? "inline-flex min-h-11 items-center gap-3 text-body text-muted-foreground"
-          : "sr-only"
-      }
+      className="pointer-events-none absolute inset-0 z-10 flex min-h-full w-full flex-col items-center justify-center gap-3 text-center text-body text-muted-foreground"
       role="status"
     >
-      {isTakingLong ? (
-        <>
-          <Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin text-primary" />
-          <span>{longWaitMessage}</span>
-        </>
-      ) : (
-        label
-      )}
-    </p>
+      <Loader2 aria-hidden="true" className="size-12 shrink-0 animate-spin text-primary" />
+      {isTakingLong ? <span className="max-w-xs px-4">{longWaitMessage}</span> : null}
+    </div>
   );
 }

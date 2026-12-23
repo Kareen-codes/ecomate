@@ -2,6 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type JSX } from "react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
+import { BrandMark } from "@/components/landing/BrandMark";
+import { Button } from "@/components/ui/button";
 import { useOnboardingActions } from "@/hooks/useOnboardingActions";
 import { REWARD_PREFERENCES } from "@/shared/content/surveys";
 import { CONSENT_TEXT, CONSENT_VERSION } from "@/shared/content/consent";
@@ -29,11 +32,30 @@ type Knowledge = Partial<BaselineSurveyAnswers["knowledge"]>;
 type RewardPreference = (typeof REWARD_PREFERENCES)[number]["value"];
 
 const STAGE_LABELS: Record<Stage, string> = {
-  consent: "Consent",
+  consent: "Study consent",
   attitude: "Your views",
   knowledge: "Your knowledge",
   preferences: "Reward preferences",
 };
+
+const STAGE_DESCRIPTIONS: Record<Stage, string> = {
+  consent: "Review the information below and agree to continue.",
+  attitude: "Placeholder questions. Select one answer for each statement.",
+  knowledge: "Placeholder questions. Choose one answer for each question.",
+  preferences: "Choose the types of demonstrations you would like to see.",
+};
+
+export function getVisibleOnboardingStages(
+  hasConsent: boolean,
+  canPersonalise: boolean,
+): Stage[] {
+  return [
+    ...(hasConsent ? [] : ["consent" as const]),
+    "attitude",
+    "knowledge",
+    ...(canPersonalise ? ["preferences" as const] : []),
+  ];
+}
 
 export function OnboardingFlow({
   initialCapabilities,
@@ -56,13 +78,9 @@ export function OnboardingFlow({
   const [rewardPreferences, setRewardPreferences] = useState<RewardPreference[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const stages: Stage[] = [
-    ...(initialHasConsent ? [] : ["consent" as const]),
-    "attitude",
-    "knowledge",
-    ...(canPersonalise ? ["preferences" as const] : []),
-  ];
+  const stages = getVisibleOnboardingStages(hasConsent, canPersonalise);
   const stepNumber = stages.indexOf(stage) + 1;
+  const showBackButton = stepNumber > 1 && !(stage === "attitude" && hasConsent);
 
   async function saveConsent(): Promise<void> {
     const parsed = acceptConsentSchema.safeParse({
@@ -183,174 +201,167 @@ export function OnboardingFlow({
   }
 
   return (
-    <main className="w-full flex-1 px-4 py-6 md:py-8">
-      <div className="mx-auto w-full max-w-[640px] space-y-6">
-        <header className="space-y-3">
-          <p className="text-body font-semibold text-primary">EcoMate</p>
-          <h1 className="text-h2 font-semibold text-foreground">Onboarding New Member!</h1>
-          <p className="text-body text-muted-foreground">
-            Complete these steps to continue to your Home page.
-          </p>
-        </header>
-
+    <main className="flex min-h-[100dvh] w-full flex-col bg-onboarding-canvas px-3 pt-3 sm:pt-4">
+      <header className="mx-auto flex w-full max-w-[1230px] items-center py-1">
+        <BrandMark />
+      </header>
+      <section className="mt-1 flex w-full flex-1 flex-col rounded-2xl border border-onboarding-panel-border bg-onboarding-surface shadow-sm">
         <section
           aria-label={`Step ${stepNumber} of ${stages.length}: ${STAGE_LABELS[stage]}`}
-          className="space-y-2"
+          className="mx-auto w-full max-w-[840px] px-5 pb-8 pt-5 sm:px-0 sm:pb-8 sm:pt-10"
         >
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-body font-semibold text-foreground">
-              Step {stepNumber} of {stages.length}
-            </p>
-            <p className="text-caption font-medium text-muted-foreground">
-              {STAGE_LABELS[stage]}
-            </p>
-          </div>
           <div
             aria-label="Onboarding progress"
             aria-valuemax={stages.length}
             aria-valuemin={1}
             aria-valuenow={stepNumber}
-            className="flex gap-2"
+            className="flex justify-start gap-1.5"
             role="progressbar"
           >
             {stages.map((step, index) => (
               <span
                 aria-hidden="true"
-                className={`h-1 flex-1 rounded-full ${index < stepNumber ? "bg-primary" : "bg-muted"}`}
+                className={`rounded-full transition-colors ${index + 1 === stepNumber ? "h-2 w-6 bg-onboarding-progress" : "size-2 bg-onboarding-progress-track"}`}
                 key={step}
               />
             ))}
           </div>
         </section>
 
-        <form
-          className="space-y-6 rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6"
-          onSubmit={handleSubmit}
-        >
-          {stage === "consent" && (
-            <div className="space-y-4">
-              <h2 className="text-h2 font-semibold text-foreground">Study consent</h2>
-              <div className="max-h-64 space-y-4 overflow-y-auto rounded-lg bg-muted p-4">
-                {CONSENT_TEXT.split("\n\n").map((paragraph) => (
-                  <p className="text-body text-foreground" key={paragraph}>
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
-              <label className="flex min-h-11 items-center gap-3 text-body text-foreground">
-                <input
-                  checked={accepted}
-                  className="size-5 accent-primary"
-                  onChange={(event) => setAccepted(event.target.checked)}
-                  required
-                  type="checkbox"
-                />
-                <span>I agree</span>
-              </label>
-            </div>
-          )}
+        <form className="flex flex-1 flex-col" onSubmit={handleSubmit}>
+          <div className="mx-auto w-full max-w-[1060px] px-5 py-6 sm:px-0 sm:py-6">
+            <div className="grid grid-cols-[32px_minmax(0,1fr)] gap-3 sm:grid-cols-[40px_minmax(0,1fr)] sm:gap-5 lg:gap-16">
+              {showBackButton ? (
+                <Button
+                  aria-label="Go to previous step"
+                  className="size-8 text-onboarding-ink hover:bg-onboarding-canvas sm:size-10"
+                  disabled={isSaving}
+                  onClick={goBack}
+                  size="icon"
+                  type="button"
+                  variant="ghost"
+                >
+                  <ArrowLeft aria-hidden="true" />
+                </Button>
+              ) : (
+                <span aria-hidden="true" />
+              )}
+              <div className="w-full max-w-[840px] space-y-4">
+                <header className="space-y-6 sm:space-y-8">
+                  <h1 className="text-display font-semibold text-onboarding-ink">
+                    {STAGE_LABELS[stage]}
+                  </h1>
+                  <p className="text-body text-onboarding-muted">{STAGE_DESCRIPTIONS[stage]}</p>
+                </header>
+                {stage === "consent" && (
+                  <div className="space-y-4">
+                    <div className="max-h-64 max-w-[760px] space-y-4 overflow-y-auto rounded-lg border border-onboarding-option-border bg-onboarding-canvas p-4">
+                      {CONSENT_TEXT.split("\n\n").map((paragraph) => (
+                        <p className="text-body text-onboarding-ink" key={paragraph}>
+                          {paragraph}
+                        </p>
+                      ))}
+                    </div>
+                    <label className="flex min-h-11 items-center gap-3 text-body text-onboarding-ink">
+                      <input
+                        checked={accepted}
+                        className="size-5 accent-onboarding-action"
+                        onChange={(event) => setAccepted(event.target.checked)}
+                        required
+                        type="checkbox"
+                      />
+                      <span>I agree</span>
+                    </label>
+                  </div>
+                )}
 
-          {stage === "attitude" && (
-            <div className="space-y-6">
-              <h2 className="text-h2 font-semibold text-foreground">Your views</h2>
-              <p className="text-caption text-muted-foreground">
-                Placeholder survey questions — replace them with the approved questionnaire before the study.
-              </p>
-              <AttitudeQuestionGroups
-                answers={attitudes}
-                onAnswer={(questionId, value) =>
-                  setAttitudes((current) => ({ ...current, [questionId]: value }))
-                }
-              />
-            </div>
-          )}
-
-          {stage === "knowledge" && (
-            <div className="space-y-6">
-              <h2 className="text-h2 font-semibold text-foreground">Your knowledge</h2>
-              <p className="text-caption text-muted-foreground">
-                Placeholder survey questions — replace them with the approved questionnaire before the study.
-              </p>
-              <KnowledgeQuestionGroups
-                answers={knowledge}
-                onAnswer={(questionId, value) =>
-                  setKnowledge((current) => ({ ...current, [questionId]: value }))
-                }
-              />
-            </div>
-          )}
-
-          {stage === "preferences" && (
-            <div className="space-y-4">
-              <h2 className="text-h2 font-semibold text-foreground">Reward preferences</h2>
-              <p className="text-body text-muted-foreground">
-                Choose at least one. All rewards are demonstrations with no real-world value.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {REWARD_PREFERENCES.map((preference) => (
-                  <label
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full border border-input px-4 py-2 text-body text-foreground transition-colors hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
-                    key={preference.value}
-                  >
-                    <input
-                      checked={rewardPreferences.includes(preference.value)}
-                      className="size-5 accent-primary"
-                      onChange={() => toggleRewardPreference(preference.value)}
-                      type="checkbox"
-                      value={preference.value}
+                {stage === "attitude" && (
+                  <div>
+                    <AttitudeQuestionGroups
+                      answers={attitudes}
+                      onAnswer={(questionId, value) =>
+                        setAttitudes((current) => ({ ...current, [questionId]: value }))
+                      }
                     />
-                    <span>{preference.label}</span>
-                  </label>
-                ))}
+                  </div>
+                )}
+
+                {stage === "knowledge" && (
+                  <div>
+                    <KnowledgeQuestionGroups
+                      answers={knowledge}
+                      onAnswer={(questionId, value) =>
+                        setKnowledge((current) => ({ ...current, [questionId]: value }))
+                      }
+                    />
+                  </div>
+                )}
+
+                {stage === "preferences" && (
+                  <div className="space-y-4">
+                    <p className="text-body text-onboarding-muted">
+                      Choose at least one. All rewards are demonstrations with no real-world value.
+                    </p>
+                    <div className="grid max-w-[760px] grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {REWARD_PREFERENCES.map((preference) => (
+                        <label
+                          className="flex min-h-16 cursor-pointer items-center gap-3 rounded-lg border border-onboarding-option-border bg-onboarding-surface px-4 py-3 text-body text-onboarding-ink transition-colors hover:border-onboarding-action/50 hover:bg-onboarding-canvas has-[:checked]:border-onboarding-action has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-onboarding-action"
+                          key={preference.value}
+                        >
+                          <input
+                            checked={rewardPreferences.includes(preference.value)}
+                            className="size-5 shrink-0 accent-onboarding-action"
+                            onChange={() => toggleRewardPreference(preference.value)}
+                            type="checkbox"
+                            value={preference.value}
+                          />
+                          <span>{preference.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {error && (
+                  <p className="text-caption font-medium text-danger" role="alert">
+                    {error}
+                  </p>
+                )}
+                {hasConsent && (
+                  <p className="text-caption text-onboarding-muted">
+                    Your consent is saved. You can return to finish these steps.
+                  </p>
+                )}
               </div>
             </div>
-          )}
-
-          {error && (
-            <p className="text-caption font-medium text-danger" role="alert">
-              {error}
-            </p>
-          )}
-
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-            {stepNumber > 1 && !(stage === "attitude" && hasConsent) ? (
-              <button
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-md px-4 text-body font-semibold text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-                disabled={isSaving}
-                onClick={goBack}
-                type="button"
-              >
-                Back
-              </button>
-            ) : (
-              <span />
-            )}
-            <button
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-5 text-body font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-              disabled={isSaving || (stage === "preferences" && rewardPreferences.length === 0)}
-              type="submit"
-            >
-              {isSaving
-                ? "Saving…"
-                : stage === "preferences" || (stage === "knowledge" && !canPersonalise)
-                  ? "Finish onboarding"
-                  : stage === "attitude" || stage === "knowledge"
-                    ? "Next"
-                    : "Continue"}
-            </button>
           </div>
-          {isSaving && (
-            <p className="text-caption text-muted-foreground" role="status">
-              Saving your progress…
-            </p>
-          )}
+          <footer className="sticky bottom-0 mt-auto bg-onboarding-surface px-5 py-4 sm:px-8">
+            <div className="mx-auto flex w-full max-w-[1120px] justify-end">
+              <Button
+                className="w-full sm:w-auto"
+                disabled={isSaving || (stage === "preferences" && rewardPreferences.length === 0)}
+                size="lg"
+                type="submit"
+                variant="onboarding"
+              >
+                {isSaving
+                  ? "Saving…"
+                  : stage === "preferences" || (stage === "knowledge" && !canPersonalise)
+                    ? "Finish"
+                    : stage === "attitude" || stage === "knowledge"
+                      ? "Next"
+                      : "Continue"}
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+            </div>
+            {isSaving && (
+              <p className="mx-auto mt-2 w-full max-w-[1120px] text-caption text-onboarding-muted" role="status">
+                Saving your progress…
+              </p>
+            )}
+          </footer>
         </form>
-        {hasConsent && (
-          <p className="text-caption text-muted-foreground">
-            Your consent is saved. You can return to finish these steps.
-          </p>
-        )}
-      </div>
-    </main>
-  );
-}
+      </section>
+      </main>
+    );
+  }

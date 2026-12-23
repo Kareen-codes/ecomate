@@ -21,7 +21,7 @@ function AuthLoading(): JSX.Element {
   return (
     <section
       aria-busy="true"
-      className="w-full max-w-[420px] space-y-5 rounded-xl border border-border bg-card p-6 shadow-xs sm:p-8"
+      className="relative w-full max-w-[420px] space-y-5 rounded-xl border border-border bg-card p-6 shadow-xs sm:p-8"
     >
       <div aria-hidden="true" className="space-y-5">
         <div className="flex flex-col items-center gap-3">

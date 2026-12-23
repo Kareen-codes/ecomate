@@ -50,7 +50,7 @@ function UserNavigationLink({
     <Link
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? item.label : undefined}
-      className={`flex h-10 items-center gap-3 rounded-lg px-3 text-body font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"} ${collapsed ? "justify-center px-0" : ""}`}
+      className={`flex h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-body font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"} ${collapsed ? "justify-center px-0" : ""}`}
       href={item.href}
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}

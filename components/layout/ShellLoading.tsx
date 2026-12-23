@@ -35,7 +35,7 @@ export function ShellLoading({ kind, children }: ShellLoadingProps) {
           <Skeleton className="h-6 w-32" />
           <Skeleton className="h-8 w-28 rounded-full" />
         </header>
-        <main className="mx-auto flex w-full max-w-[1120px] flex-col gap-6 px-4 py-6 pb-24 sm:px-6 md:py-8 lg:px-8 lg:pb-8">
+        <main className="relative mx-auto flex w-full max-w-[1120px] flex-col gap-6 px-4 py-6 pb-24 sm:px-6 md:py-8 lg:px-8 lg:pb-8">
           {hasChildren ? (
             children
           ) : (
