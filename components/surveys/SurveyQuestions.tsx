@@ -26,20 +26,20 @@ export function AttitudeQuestionGroups({
     <div className="space-y-6">
       {ATTITUDE_QUESTIONS.map((question) => (
         <fieldset className="space-y-3" key={question.id}>
-          <legend className="text-body font-semibold text-foreground">{question.label}</legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
+          <legend className="text-body font-semibold text-onboarding-ink">{question.label}</legend>
+          <div className="grid max-w-[760px] grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {ATTITUDE_SCALE.map((option) => {
               const id = `${question.id}-${option.value}`;
 
               return (
                 <label
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-2 text-body text-foreground transition-colors hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+                  className="flex min-h-16 cursor-pointer items-center gap-2 rounded-lg border border-onboarding-option-border bg-onboarding-surface px-3 py-3 text-body text-onboarding-ink transition-colors hover:border-onboarding-action/50 hover:bg-onboarding-canvas has-[:checked]:border-onboarding-action has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-onboarding-action sm:justify-center"
                   htmlFor={id}
                   key={id}
                 >
                   <input
                     checked={answers[question.id] === option.value}
-                    className="size-4 accent-primary"
+                    className="size-4 shrink-0 accent-onboarding-action"
                     id={id}
                     name={question.id}
                     onChange={() => onAnswer(question.id, option.value)}
@@ -65,20 +65,20 @@ export function KnowledgeQuestionGroups({
     <div className="space-y-6">
       {KNOWLEDGE_QUESTIONS.map((question) => (
         <fieldset className="space-y-3" key={question.id}>
-          <legend className="text-body font-semibold text-foreground">{question.prompt}</legend>
-          <div className="space-y-2">
+          <legend className="text-body font-semibold text-onboarding-ink">{question.prompt}</legend>
+          <div className="grid max-w-[760px] grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {question.options.map((option) => {
               const id = `${question.id}-${option.value}`;
 
               return (
                 <label
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-input px-3 py-2 text-body text-foreground transition-colors hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+                  className="flex min-h-16 cursor-pointer items-center gap-3 rounded-lg border border-onboarding-option-border bg-onboarding-surface px-3 py-3 text-body text-onboarding-ink transition-colors hover:border-onboarding-action/50 hover:bg-onboarding-canvas has-[:checked]:border-onboarding-action has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-onboarding-action"
                   htmlFor={id}
                   key={id}
                 >
                   <input
                     checked={answers[question.id] === option.value}
-                    className="size-4 accent-primary"
+                    className="size-4 shrink-0 accent-onboarding-action"
                     id={id}
                     name={question.id}
                     onChange={() => onAnswer(question.id, option.value)}

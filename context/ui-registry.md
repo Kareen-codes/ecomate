@@ -26,9 +26,9 @@ Shared components. Check here before building one.
 | `AppShell` | `components/layout/AppShell.tsx` | `children` | USER workspace shell with capability-driven navigation, responsive sidebar/bottom nav, EcoPoints, and notifications |
 | `AdminShell` | `components/admin/AdminShell.tsx` | `children` | ADMIN workspace shell with grouped navigation, review/appeal badges, study phase, and sign-out |
 | `ShellLoading` | `components/layout/ShellLoading.tsx` | `kind` (`user` or `admin`), optional `children` | Responsive shell and page skeleton while profile or admin-summary data loads |
-| `DelayedLoadingStatus` | `components/shared/DelayedLoadingStatus.tsx` | `label`, optional `longWaitMessage` | Screen-reader status immediately; small EcoMate-green spinner and reassurance after six seconds |
-| `OnboardingFlow` | `components/onboarding/OnboardingFlow.tsx` | `initialCapabilities`, `initialHasConsent` | Consent, baseline survey, and capability-gated reward preferences |
-| `SurveyFlow` | `components/surveys/SurveyFlow.tsx` | `phase` (`END` or `FOLLOW_UP`) | Two-stage due survey using the shared question groups and progress-card styling |
+| `DelayedLoadingStatus` | `components/shared/DelayedLoadingStatus.tsx` | `label`, optional `longWaitMessage` | Centered 48px EcoMate-green spinner in the loading container; visible reassurance appears only after six seconds |
+| `OnboardingFlow` | `components/onboarding/OnboardingFlow.tsx` | `initialCapabilities`, `initialHasConsent` | Logo-only standalone flow with dynamic dot progress, baseline survey, and capability-gated reward preferences |
+| `SurveyFlow` | `components/surveys/SurveyFlow.tsx` | `phase` (`END` or `FOLLOW_UP`) | Two-stage due survey inside `AppShell`, using the shared question groups and onboarding-themed controls |
 | `SurveyQuestionGroups` | `components/surveys/SurveyQuestions.tsx` | `answers`, `onAnswer` | Accessible attitude and knowledge radio groups derived from shared survey content |
 | `RecoveryPage` | `components/shared/RecoveryPage.tsx` | `icon`, `label`, `title`, `description` | Shared plain-language error/recovery layout for not-found and rate-limit screens |
 | `BackButton` | `components/shared/BackButton.tsx` | None | Returns to the previous browser page, with Home as the no-history fallback |
@@ -39,7 +39,7 @@ Shared components. Check here before building one.
 | `EcoPointsAmount` | `components/shared/EcoPointsAmount.tsx` | `amount`, optional `size`, optional `className` | Locale-formatted EcoPoints amount with tabular monospace figures |
 | `DemoRewardBadge` | `components/shared/DemoRewardBadge.tsx` | None | Clearly labels simulated rewards as having no real value |
 | `ListRow` | `components/shared/ListRow.tsx` | `icon`, `title`, optional `meta`, `trailing`, `href`, `className` | Reusable bordered list row with optional link behavior |
-| `Button` | `components/ui/button.tsx` | `variant`, `size` | Shared action styles using the project button scale |
+| `Button` | `components/ui/button.tsx` | `variant`, `size` | Shared action styles with pointer cursor, a scoped onboarding variant, and disabled treatment |
 | `Input` | `components/ui/input.tsx` | Native input props | 44px themed text and file input |
 | `Textarea` | `components/ui/textarea.tsx` | Native textarea props | Themed multiline input with 112px minimum height |
 | `Select` family | `components/ui/select.tsx` | Base UI select props | Select root, trigger, popup, item, and related primitives |
@@ -80,8 +80,10 @@ Layout or interaction decisions not covered in `ui-rules.md`.
 | 2026-12-17 | USER app shell | At `lg` and above, use a collapsible 240px/64px sidebar; below `lg`, use a sticky header, capability-based bottom navigation, and a More sheet when navigation overflows. | Keep the responsive navigation tied to the real `/api/me` capability response. |
 | 2026-12-17 | ADMIN app shell | Group routes under Moderation and Operations, use server summary counts for badges, show the study phase and sign-out, and open navigation in a mobile sheet. | Keep admin operations distinct and make pending work visible without trusting client role data. |
 | 2026-12-17 | Shell states | Render a shared responsive skeleton while profile/summary data loads, and a retryable error state when a request fails. | Keep protected layouts understandable during `/api/me` and admin-summary loading or failure. |
-| 2026-12-21 | Loading feedback | Shape skeletons like the USER/ADMIN shell, onboarding card, or Clerk auth card; reveal a small `Loader2` and reassurance only after six seconds. | Make the app feel responsive without noisy text or oversized spinners during normal loads. |
 | 2026-12-21 | Profile query cache | Keep `/api/me` fresh for 15 seconds and retain existing mutation invalidations; server page guards remain authoritative. | Reuse the cached member profile during quick route transitions without weakening access checks. |
+| 2026-12-22 | Onboarding visual direction | Use the supplied mint canvas, white work area, dark ink, bright-green progress, and deeper-green actions through scoped tokens. | Keep onboarding and shared survey controls faithful to the reference without changing EcoMate's global theme; retain the logo-only header and omit the hamburger. |
+| 2026-12-22 | Loading feedback | Shape skeletons like the USER/ADMIN shell, onboarding workspace, or Clerk auth card; center a 48px `Loader2` over the loading container and show no visible copy until six seconds have elapsed. | Make page-load activity immediately visible through hierarchy while avoiding unnecessary text during normal waits. |
+| 2026-12-22 | Interactive controls | Use `cursor-pointer` on shared buttons and USER/ADMIN navigation links; keep disabled buttons non-interactive and selectable card labels pointer-enabled. | Make actionable controls and card-like choices visually identifiable on hover. |
 
 ---
 
@@ -95,6 +97,7 @@ Tailwind theme tokens added or overridden in `app/globals.css`.
 | 2026-12-14 | `--primary-foreground`, `--destructive`, `--ring` | `oklch(0.22 0.04 150)`; `oklch(0.58 0.21 26)`; `oklch(0.596 0.1274 163.2255)` | Existing semantic utilities, including `text-primary-foreground`, `bg-destructive`, and `ring-ring`, use the overridden values |
 | 2026-12-14 | `--success`, `--success-subtle`, `--warning`, `--warning-subtle`, `--info`, `--info-subtle`, `--danger`, `--danger-subtle` | `oklch(0.46 0.10 163)`; `oklch(0.9505 0.0507 163.05)`; `oklch(0.48 0.10 70)`; `oklch(0.96 0.06 90)`; `oklch(0.47 0.15 255)`; `oklch(0.95 0.03 245)`; `oklch(0.50 0.19 26)`; `oklch(0.96 0.03 25)` | `bg-*`, `text-*`, `border-*`, and `ring-*` utilities for each color token, including `bg-success-subtle` and `text-danger` |
 | 2026-12-14 | `--text-display`, `--text-h1`, `--text-h2`, `--text-h3`, `--text-body-lg`, `--text-body`, `--text-caption`, `--text-stat` | `display: clamp(1.75rem, 1.25rem + 2vw, 2.25rem)/1.22; h1: clamp(1.5rem, 1.2rem + 1.2vw, 1.875rem)/1.2; h2: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem)/1.25; h3: clamp(1rem, 0.95rem + 0.25vw, 1.125rem)/1.3; body-lg: 1rem/1.5; body: 0.875rem/1.5; caption: 0.75rem/1.35; stat: clamp(1.75rem, 1.25rem + 2vw, 2.25rem)/1.2; display letter-spacing: -0.01em` | `text-display`, `text-h1`, `text-h2`, `text-h3`, `text-body-lg`, `text-body`, `text-caption`, `text-stat` |
+| 2026-12-22 | Onboarding-scoped color tokens | `#EDF4F0` canvas; `#FFFFFF` surface; `#161F19` ink; `#505652` muted text; `#D1E1D7` panel/option borders; `#2A8627` action; `#FFFFFF` action foreground; `#E8F0EB` disabled action; `#ADB7B0` disabled text; `#45C740` active progress; `#DADBDA` inactive progress | `bg-onboarding-canvas`, `bg-onboarding-surface`, `text-onboarding-ink`, `text-onboarding-muted`, `border-onboarding-panel-border`, `border-onboarding-option-border`, `bg-onboarding-action`, `text-onboarding-action-foreground`, `bg-onboarding-disabled`, `text-onboarding-disabled-foreground`, `bg-onboarding-progress`, `bg-onboarding-progress-track`; action also generates `border-*`, `text-*`, `ring-*`, and `accent-*` utilities |
 
 ---
 
@@ -115,8 +118,8 @@ Any value used that is not in `ui-tokens.md`. Also add it to `ui-tokens.md`.
 | `/` (landing) | built | Responsive screenshot-inspired public page; all sample metrics, partner categories, and testimonials are labeled illustrative. Auth links target EcoMate's sign-in and sign-up routes. |
 | `/sign-in/[[...sign-in]]` | built | Clerk prebuilt sign-in stays on EcoMate's URL; authenticated USERs route by persisted onboarding state and ADMINs go to `/admin`. Requires Clerk keys and a migrated database. |
 | `/sign-up/[[...sign-up]]` | built | New accounts and existing-account fallback enter the onboarding status resolver. Requires Clerk keys and a migrated database. |
-| `/onboarding` | built | Protected USER flow; persists consent, survey answers, and optional capability-gated reward preferences. Shared attitude/knowledge controls use the current centered progress-card design; copy remains placeholder pending approval. |
-| `/survey/[phase]` | built | Protected USER route; renders only the matching due END/FOLLOW_UP survey and redirects closed or completed phases to `/home`. Test-database verification remains pending. |
+| `/onboarding` | built | Protected USER flow; persists consent, survey answers, and optional capability-gated reward preferences. Uses the inspiration-matched mint canvas, near-full-width white workspace, logo-only header, dynamic dot progress, stage back arrow, and three-column answer tiles; copy remains placeholder pending approval. |
+| `/survey/[phase]` | built | Protected USER route; renders only the matching due END/FOLLOW_UP survey in the shared onboarding frame and palette, then redirects closed or completed phases to `/home`. Test-database verification remains pending. |
 | Unmatched URLs | built | Root `app/not-found.tsx` shows a friendly not-found message and history-aware Back action. |
 | `/rate-limited` | built | Frontend-only recovery screen; ready for a future rate-limit redirect, not yet connected to Arcjet. |
 | `/home` | partial | Protected and only renders for onboarded USERs; wrapped in the responsive USER shell. Full home feature remains planned; authenticated viewport verification is pending. |
@@ -178,45 +181,45 @@ Last updated: 2026-12-21
 
 ### Onboarding Flow
 
-Files: `components/onboarding/OnboardingFlow.tsx`, `components/surveys/SurveyQuestions.tsx`, `hooks/useOnboardingActions.ts`
+Files: `components/onboarding/OnboardingFlow.tsx`, `components/surveys/SurveyQuestions.tsx`, `components/ui/button.tsx`, `components/auth/ProtectedPageLoading.tsx`, `hooks/useOnboardingActions.ts`
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 | Property | Class or pattern |
 | -------- | ---------------- |
-| Background | `bg-background`; form surface uses `bg-card` |
-| Border | `border border-border` for the form card; `border-input` for selectable controls |
-| Border radius | `rounded-xl` for the form card; `rounded-md` for controls |
-| Text — primary | `text-foreground` |
-| Text — secondary | `text-muted-foreground`; errors use `text-danger` |
-| Text sizes | `text-h2` for the page title, `text-h2` for step headings, `text-body` for questions, `text-caption` for progress and placeholder notes |
-| Spacing | `mx-auto w-full max-w-[640px]`; card uses `p-5 sm:p-6`; mobile-first single-column questions |
-| Hover and focus | `hover:bg-muted`, `has-[:checked]:bg-accent`, `has-[:focus-visible]:ring-2` |
-| Shadow | `shadow-xs` on the form card |
-| Accent usage | Theme tokens only; primary progress segments and submit action use `bg-primary` |
+| Background | `bg-onboarding-canvas` page; `bg-onboarding-surface` workspace and choice tiles |
+| Border | `border-onboarding-panel-border` workspace; `border-onboarding-option-border` choices |
+| Border radius | `rounded-2xl` workspace; `rounded-lg` choice tiles |
+| Text — primary | `text-onboarding-ink` |
+| Text — secondary | `text-onboarding-muted`; errors use `text-danger` |
+| Text sizes | `text-display` for the current stage title, `text-body` for instructions/questions, `text-caption` for progress and placeholder notes |
+| Spacing | Full-width workspace; `max-w-[1230px]` wordmark; `max-w-[1060px]` back-arrow/content row; `max-w-[840px]` progress and form content; `max-w-[1120px]` footer action |
+| Hover and focus | `hover:bg-onboarding-canvas`, `has-[:checked]:border-onboarding-action`, `has-[:focus-visible]:ring-2` |
+| Shadow | `shadow-sm` on the workspace |
+| Accent usage | `bg-onboarding-progress` for the active dot; `bg-onboarding-action` for the primary button; disabled actions use `bg-onboarding-disabled`; native controls use `accent-onboarding-action` |
 
-**Pattern notes:** Keep each survey question group on its own step. Onboarding has a logo-only header with no hamburger; visible-stage progress adjusts when consent or reward preferences are omitted. Use accessible native radio/checkbox controls and shared survey-content/Zod definitions; reward preferences use compact rounded chips. Client requests use TanStack mutations and invalidate `meQueryKey`. The reward step is driven by server-returned capabilities, never an arm value in the component. Mark all sample consent and survey copy as placeholder until approved.
+**Pattern notes:** Keep EcoMate's logo and wordmark at the top-left with no hamburger on the standalone onboarding route. Its main panel spans the available viewport width; content aligns beside a back arrow, and the footer action sits at the right edge. The dot count and `aria-valuenow`/`aria-valuemax` follow visible steps when consent or reward preferences are omitted. Use accessible native radio/checkbox controls and shared survey-content/Zod definitions; attitude scales use five columns on desktop, while knowledge and reward tiles use three. Client requests use TanStack mutations and invalidate `meQueryKey`. The reward step is driven by server-returned capabilities, never an arm value in the component. Consent and survey copy remains placeholder until approved.
 
 ### End and Follow-up Survey Flow
 
 Files: `components/surveys/SurveyFlow.tsx`, `components/surveys/SurveyQuestions.tsx`, `hooks/useSurveyActions.ts`, `app/survey/[phase]/page.tsx`
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 | Property | Class or pattern |
 | -------- | ---------------- |
-| Background | `bg-background`; form surface uses `bg-card` |
-| Border | `border border-border` for the card; `border-input` for selectable controls |
-| Border radius | `rounded-xl` for the form card; `rounded-md` for response options |
-| Text — primary | `text-foreground` |
-| Text — secondary | `text-muted-foreground`; errors use `text-danger` |
-| Text sizes | `text-h2` for headings, `text-body` for questions, `text-caption` for progress and placeholder notes |
-| Spacing | `mx-auto w-full max-w-[640px]`; card uses `p-5 sm:p-6` and `space-y-6` |
-| Hover and focus | `hover:bg-muted`, `has-[:checked]:bg-accent`, `has-[:focus-visible]:ring-2` |
-| Shadow | `shadow-xs` on the form card |
-| Accent usage | Theme tokens only; progress and primary action use `bg-primary` |
+| Background | `AppShell` page background; `bg-onboarding-surface` narrow survey panel and choice tiles |
+| Border | `border-onboarding-panel-border` workspace; `border-onboarding-option-border` choices |
+| Border radius | `rounded-2xl` workspace; `rounded-lg` response options |
+| Text — primary | `text-onboarding-ink` |
+| Text — secondary | `text-onboarding-muted`; errors use `text-danger` |
+| Text sizes | `text-display` for the current stage title, `text-body` for questions, `text-caption` for progress and placeholder notes |
+| Spacing | Narrow `max-w-[840px]` survey page inside `AppShell`; answer tiles use `max-w-[760px]` |
+| Hover and focus | `hover:bg-onboarding-canvas`, `has-[:checked]:border-onboarding-action`, `has-[:focus-visible]:ring-2` |
+| Shadow | `shadow-sm` on the workspace |
+| Accent usage | `bg-onboarding-progress` for the active dot; `bg-onboarding-action` for the primary button; disabled actions use `bg-onboarding-disabled`; native controls use `accent-onboarding-action` |
 
-**Pattern notes:** Reuse the same attitude/knowledge question groups and design tokens as onboarding. The server page admits only an onboarded USER with the exact due phase; successful submission invalidates `meQueryKey` and returns to `/home`. Questionnaire IDs and options always come from `shared/content/surveys.ts`; no hamburger is added to the onboarding flow.
+**Pattern notes:** Reuse the onboarding dot progress, attitude/knowledge question groups, scoped palette, and action variant while keeping the route within `AppShell`. The server page admits only an onboarded USER with the exact due phase; successful submission invalidates `meQueryKey` and returns to `/home`. Questionnaire IDs and options always come from `shared/content/surveys.ts`.
 
 ### shadcn/ui Base UI Primitives
 
@@ -285,19 +288,19 @@ Last updated: 2026-12-21
 
 Files: `components/layout/ShellLoading.tsx`, `components/auth/ProtectedPageLoading.tsx`, `components/auth/AuthPageShell.tsx`, `components/shared/DelayedLoadingStatus.tsx`
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 | Property | Class or pattern |
 | -------- | ---------------- |
-| Background | `bg-background`; page and auth skeleton surfaces use `bg-card` |
+| Background | `bg-background` for shell/auth; onboarding uses `bg-onboarding-canvas` and `bg-onboarding-surface` |
 | Border | `border-border` around card-shaped placeholders |
-| Border radius | `rounded-xl` for content cards; `rounded-full` for pill-shaped question placeholders |
+| Border radius | `rounded-2xl` for the onboarding workspace; `rounded-xl` for content cards; `rounded-full` for pill placeholders |
 | Text — primary | Existing page headings remain visible where useful; placeholders use the shared `Skeleton` primitive |
 | Text — secondary | `text-muted-foreground` for delayed loading reassurance |
 | Text sizes | `text-body` for the status line |
-| Spacing | Match the target USER/ADMIN shell, `max-w-[640px]` onboarding flow, or centered Clerk card |
+| Spacing | Match the target USER/ADMIN shell, full-width onboarding workspace, or centered Clerk card; place the loader with `absolute inset-0` and `items-center justify-center` |
 | Hover state | None |
 | Shadow | `shadow-xs` on card-shaped placeholders |
-| Accent usage | `Loader2` uses `text-primary`, `h-5 w-5`, and `animate-spin`; it appears with reassurance after 6 seconds |
+| Accent usage | `Loader2` uses `text-primary`, `size-12`, and `animate-spin`; it appears immediately |
 
-**Pattern notes:** Skeletons are decorative (`aria-hidden`) while the loading region uses `aria-busy`. Keep an immediate screen-reader status label; after six seconds, show “This page is taking longer than expected” with the small spinner. USER loading includes its mobile bottom-navigation silhouette. ADMIN page-content fallback must not add another shell inside `AdminShell`; onboarding placeholders match its centered progress-card layout. `useMe` has a 15-second stale window; continue invalidating it after mutations and retain server-side guards as the authorization source of truth.
+**Pattern notes:** Center a clearly visible 48px spinner over the active loading container from the first render; do not show visible status text until the six-second threshold, when reassuring copy appears beneath it. Keep the initial status label available to assistive technology. Skeletons are decorative (`aria-hidden`) while the loading region uses `aria-busy`. USER loading includes its mobile bottom-navigation silhouette. ADMIN page-content fallback must not add another shell inside `AdminShell`; the standalone onboarding fallback matches its mint canvas, full-width white workspace, logo-only header, and dot progress. Survey loading uses the USER shell because the survey page is nested in `AppShell`. `useMe` has a 15-second stale window; continue invalidating it after mutations and retain server-side guards as the authorization source of truth.

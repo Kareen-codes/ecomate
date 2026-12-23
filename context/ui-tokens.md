@@ -93,6 +93,29 @@ Merge these into the existing file. Everything not listed stays as Tweakcn gener
 
 ---
 
+### Onboarding reference palette
+
+These scoped tokens reproduce the supplied onboarding inspiration screens without changing the app-wide Tweakcn theme.
+
+| CSS variable | Value | Generated Tailwind utility |
+| ------------ | ----- | -------------------------- |
+| `--onboarding-canvas` | `#EDF4F0` | `bg-onboarding-canvas` |
+| `--onboarding-surface` | `#FFFFFF` | `bg-onboarding-surface` |
+| `--onboarding-ink` | `#161F19` | `text-onboarding-ink` |
+| `--onboarding-muted` | `#505652` | `text-onboarding-muted` |
+| `--onboarding-panel-border` | `#D1E1D7` | `border-onboarding-panel-border` |
+| `--onboarding-option-border` | `#D1E1D7` | `border-onboarding-option-border` |
+| `--onboarding-action` | `#2A8627` | `bg-onboarding-action`, `border-onboarding-action`, `text-onboarding-action`, `ring-onboarding-action`, `accent-onboarding-action` |
+| `--onboarding-action-foreground` | `#FFFFFF` | `text-onboarding-action-foreground` |
+| `--onboarding-disabled` | `#E8F0EB` | `bg-onboarding-disabled` |
+| `--onboarding-disabled-foreground` | `#ADB7B0` | `text-onboarding-disabled-foreground` |
+| `--onboarding-progress` | `#45C740` | `bg-onboarding-progress` |
+| `--onboarding-progress-track` | `#DADBDA` | `bg-onboarding-progress-track` |
+
+Use these only on onboarding and shared questionnaire surfaces. Match the near-full-width white work area, green selection outline, and disabled action treatment; keep the logo-only header and do not add a menu button.
+
+---
+
 ## Color Usage Guide
 
 ### Page Layout

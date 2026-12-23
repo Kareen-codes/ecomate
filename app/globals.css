@@ -38,6 +38,18 @@
   --font-family-sans: var(--font-dm-sans), "DM Sans", sans-serif;
   --font-family-serif: var(--font-lora), Lora, serif;
   --font-family-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", monospace;
+  --onboarding-canvas: #EDF4F0;
+  --onboarding-surface: #FFFFFF;
+  --onboarding-ink: #161F19;
+  --onboarding-muted: #505652;
+  --onboarding-panel-border: #D1E1D7;
+  --onboarding-option-border: #D1E1D7;
+  --onboarding-action: #2A8627;
+  --onboarding-action-foreground: #FFFFFF;
+  --onboarding-disabled: #E8F0EB;
+  --onboarding-disabled-foreground: #ADB7B0;
+  --onboarding-progress: #45C740;
+  --onboarding-progress-track: #DADBDA;
   --success: oklch(0.46 0.10 163);
   --success-subtle: oklch(0.9505 0.0507 163.05);
   --warning: oklch(0.48 0.10 70);
@@ -156,6 +168,18 @@
   --color-info-subtle: var(--info-subtle);
   --color-danger: var(--danger);
   --color-danger-subtle: var(--danger-subtle);
+  --color-onboarding-canvas: var(--onboarding-canvas);
+  --color-onboarding-surface: var(--onboarding-surface);
+  --color-onboarding-ink: var(--onboarding-ink);
+  --color-onboarding-muted: var(--onboarding-muted);
+  --color-onboarding-panel-border: var(--onboarding-panel-border);
+  --color-onboarding-option-border: var(--onboarding-option-border);
+  --color-onboarding-action: var(--onboarding-action);
+  --color-onboarding-action-foreground: var(--onboarding-action-foreground);
+  --color-onboarding-disabled: var(--onboarding-disabled);
+  --color-onboarding-disabled-foreground: var(--onboarding-disabled-foreground);
+  --color-onboarding-progress: var(--onboarding-progress);
+  --color-onboarding-progress-track: var(--onboarding-progress-track);
 
   --font-sans: var(--font-family-sans);
   --font-serif: var(--font-family-serif);

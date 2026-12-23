@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type JSX } from "react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSurveyActions } from "@/hooks/useSurveyActions";
 import {
@@ -32,6 +33,11 @@ const STAGE_LABELS: Record<SurveyStage, string> = {
   knowledge: "Your knowledge",
 };
 
+const STAGE_DESCRIPTIONS: Record<SurveyStage, string> = {
+  attitude: "Placeholder questions. Select one answer for each statement.",
+  knowledge: "Placeholder questions. Choose one answer for each question.",
+};
+
 export function SurveyFlow({ phase }: SurveyFlowProps): JSX.Element {
   const router = useRouter();
   const { isSaving, submitSurvey } = useSurveyActions();
@@ -40,6 +46,7 @@ export function SurveyFlow({ phase }: SurveyFlowProps): JSX.Element {
   const [knowledge, setKnowledge] = useState<Knowledge>({});
   const [error, setError] = useState<string | null>(null);
   const stepNumber = stage === "attitude" ? 1 : 2;
+  const showBackButton = stage === "knowledge";
 
   async function finishSurvey(): Promise<void> {
     const parsedAnswers = baselineSurveySchema.safeParse({ attitudes, knowledge });
@@ -100,71 +107,72 @@ export function SurveyFlow({ phase }: SurveyFlowProps): JSX.Element {
   }
 
   return (
-    <section className="mx-auto w-full max-w-[640px] space-y-6">
-      <header className="space-y-3">
-        <h1 className="text-h2 font-semibold text-foreground">A short survey</h1>
-        <p className="text-body text-muted-foreground">
-          Complete these sections to return to your Home page.
-        </p>
-      </header>
-
-      <section
-        aria-label={`Step ${stepNumber} of 2: ${STAGE_LABELS[stage]}`}
-        className="space-y-2"
-      >
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-body font-semibold text-foreground">Step {stepNumber} of 2</p>
-          <p className="text-caption font-medium text-muted-foreground">{STAGE_LABELS[stage]}</p>
-        </div>
+    <section className="mx-auto w-full max-w-[840px] space-y-6">
+      <div aria-label={`Step ${stepNumber} of 2: ${STAGE_LABELS[stage]}`} className="space-y-2">
         <div
           aria-label="Survey progress"
           aria-valuemax={2}
           aria-valuemin={1}
           aria-valuenow={stepNumber}
-          className="flex gap-2"
+          className="flex justify-start gap-1.5"
           role="progressbar"
         >
           {[1, 2].map((step) => (
             <span
               aria-hidden="true"
-              className={`h-1 flex-1 rounded-full ${step <= stepNumber ? "bg-primary" : "bg-muted"}`}
+              className={`rounded-full transition-colors ${step === stepNumber ? "h-2 w-6 bg-onboarding-progress" : "size-2 bg-onboarding-progress-track"}`}
               key={step}
             />
           ))}
         </div>
-      </section>
+      </div>
 
       <form
         aria-label="Survey questions"
-        className="space-y-6 rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6"
+        className="space-y-6 rounded-2xl border border-onboarding-panel-border bg-onboarding-surface p-5 shadow-sm sm:p-8"
         onSubmit={handleSubmit}
       >
+        <header className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[40px_minmax(0,1fr)] sm:gap-5">
+          {showBackButton ? (
+            <Button
+              aria-label="Go to previous step"
+              className="size-8 text-onboarding-ink hover:bg-onboarding-canvas sm:size-10"
+              disabled={isSaving}
+              onClick={() => {
+                setError(null);
+                setStage("attitude");
+              }}
+              size="icon"
+              type="button"
+              variant="ghost"
+            >
+              <ArrowLeft aria-hidden="true" />
+            </Button>
+          ) : (
+            <span aria-hidden="true" className="size-8 sm:size-10" />
+          )}
+          <div className="space-y-6 sm:space-y-8">
+            <h1 className="text-display font-semibold text-onboarding-ink">
+              {STAGE_LABELS[stage]}
+            </h1>
+            <p className="text-body text-onboarding-muted">{STAGE_DESCRIPTIONS[stage]}</p>
+          </div>
+        </header>
+
         {stage === "attitude" ? (
-          <div className="space-y-6">
-            <h2 className="text-h2 font-semibold text-foreground">Your views</h2>
-            <p className="text-caption text-muted-foreground">
-              Placeholder survey questions — replace them with the approved questionnaire before the study.
-            </p>
-            <AttitudeQuestionGroups
-              answers={attitudes}
-              onAnswer={(questionId, value) =>
-                setAttitudes((current) => ({ ...current, [questionId]: value }))
-              }
-            />
-          </div>
+          <AttitudeQuestionGroups
+            answers={attitudes}
+            onAnswer={(questionId, value) =>
+              setAttitudes((current) => ({ ...current, [questionId]: value }))
+            }
+          />
         ) : (
-          <div className="space-y-6">
-            <h2 className="text-h2 font-semibold text-foreground">Your knowledge</h2>
-            <p className="text-caption text-muted-foreground">
-              Placeholder survey questions — replace them with the approved questionnaire before the study.
-            </p>
-            <KnowledgeQuestionGroups
-              answers={knowledge}
-              onAnswer={(questionId, value) =>
-                setKnowledge((current) => ({ ...current, [questionId]: value }))
-              }
-            />
-          </div>
+          <KnowledgeQuestionGroups
+            answers={knowledge}
+            onAnswer={(questionId, value) =>
+              setKnowledge((current) => ({ ...current, [questionId]: value }))
+            }
+          />
         )}
 
         {error ? (
@@ -173,31 +181,21 @@ export function SurveyFlow({ phase }: SurveyFlowProps): JSX.Element {
           </p>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-          {stage === "knowledge" ? (
-            <Button
-              className="w-full sm:w-auto"
-              disabled={isSaving}
-              onClick={() => {
-                setError(null);
-                setStage("attitude");
-              }}
-              size="lg"
-              type="button"
-              variant="ghost"
-            >
-              Back
-            </Button>
-          ) : (
-            <span />
-          )}
-          <Button className="w-full sm:w-auto" disabled={isSaving} size="lg" type="submit">
+        <div className="flex justify-end">
+          <Button
+            className="w-full sm:w-auto"
+            disabled={isSaving}
+            size="lg"
+            type="submit"
+            variant="onboarding"
+          >
             {isSaving ? "Saving…" : stage === "knowledge" ? "Finish" : "Next"}
+            <ChevronRight aria-hidden="true" />
           </Button>
         </div>
 
         {isSaving ? (
-          <p className="text-caption text-muted-foreground" role="status">
+          <p className="text-caption text-onboarding-muted" role="status">
             Saving your answers…
           </p>
         ) : null}
