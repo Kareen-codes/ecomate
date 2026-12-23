@@ -56,6 +56,12 @@ Shared components. Check here before building one.
 | `Toaster` | `components/ui/sonner.tsx` | Sonner props | Global themed toast surface rendered by `Providers` |
 | `Table` family | `components/ui/table.tsx` | Native table props | Responsive table and semantic header, row, cell, and caption parts |
 | `Avatar` family | `components/ui/avatar.tsx` | Base UI avatar props | Avatar, fallback, badge, and group primitives |
+| `GuideCategoryCard` | `components/guides/GuideCategoryCard.tsx` | `id`, `name`, `summary` | Full-card link with a presentation-only material icon and persisted summary |
+| `GuideCategoryGrid` | `components/guides/GuideCategoryGrid.tsx` | `categories` | Responsive guide cards with a shared empty state |
+| `GuideReader` | `components/guides/GuideReader.tsx` | `categoryId`, `category`, `guide` | Narrow guide content with semantic steps/lists and a Log action |
+| `GuideViewedTracker` | `components/guides/GuideViewedTracker.tsx` | `categoryId` | Visually silent one-time guide-view event tracker |
+| `HomeDashboard` | `components/home/HomeDashboard.tsx` | `balance`, `canViewChallenges`, `categories`, `displayName` | Home overview with the meditating mascot, truthful challenge state, EP balance, rotating tip, guides, and activity empty state |
+| `RotatingHomeTip` | `components/home/RotatingHomeTip.tsx` | None | Accessible shared recycling tip that changes at each 30-minute window, with a manual Next tip control and visible rotation schedule |
 
 Planned (build once, reuse everywhere): `PhotoSlot`, `CountdownTimer`, `ProofCodeBlock`, `StepBar`.
 
@@ -82,8 +88,16 @@ Layout or interaction decisions not covered in `ui-rules.md`.
 | 2026-12-17 | Shell states | Render a shared responsive skeleton while profile/summary data loads, and a retryable error state when a request fails. | Keep protected layouts understandable during `/api/me` and admin-summary loading or failure. |
 | 2026-12-21 | Profile query cache | Keep `/api/me` fresh for 15 seconds and retain existing mutation invalidations; server page guards remain authoritative. | Reuse the cached member profile during quick route transitions without weakening access checks. |
 | 2026-12-22 | Onboarding visual direction | Use the supplied mint canvas, white work area, dark ink, bright-green progress, and deeper-green actions through scoped tokens. | Keep onboarding and shared survey controls faithful to the reference without changing EcoMate's global theme; retain the logo-only header and omit the hamburger. |
-| 2026-12-22 | Loading feedback | Shape skeletons like the USER/ADMIN shell, onboarding workspace, or Clerk auth card; center a 48px `Loader2` over the loading container and show no visible copy until six seconds have elapsed. | Make page-load activity immediately visible through hierarchy while avoiding unnecessary text during normal waits. |
+| 2026-12-22 | Loading feedback | Shape skeletons like the USER/ADMIN shell, onboarding workspace, or Clerk auth card; center a 48px `Loader2` over the loading container, stop its spin for reduced-motion preferences, and show no visible copy until six seconds have elapsed. | Make page-load activity immediately visible while respecting motion preferences and avoiding unnecessary text during normal waits. |
 | 2026-12-22 | Interactive controls | Use `cursor-pointer` on shared buttons and USER/ADMIN navigation links; keep disabled buttons non-interactive and selectable card labels pointer-enabled. | Make actionable controls and card-like choices visually identifiable on hover. |
+| 2026-12-23 | Motion and action contrast | Use `motion-reduce:animate-none` on the loading spinner and `motion-reduce:transition-none` on shared buttons; use an opaque, darker semantic onboarding action hover token. | Respect reduced-motion settings and preserve white action-label contrast on hover. |
+| 2026-12-23 | Guide category cards | Use one full-card `/guides/{categoryId}` link with a semantic icon, persisted title/summary, `hover:bg-muted/50`, and a visible focus ring. | Keep every category card clearly clickable and keyboard accessible without adding category presentation data to the database. |
+| 2026-12-23 | Guide reader | Keep detail content in a narrow reading column; render steps and both explicit sorting lists with semantic headings, and style the activity CTA with shared button variants. | Support focused reading and preserve the category UUID in the later Log route. |
+| 2026-12-23 | Home dashboard | Use a single accent challenge panel, show the balance only with wallet capability, and pair recent-activity empty state with a compact guide list. | Preserve the supplied dashboard hierarchy without presenting unavailable personal metrics as real. |
+| 2026-12-23 | Home dashboard refinement | Use a white challenge feature card with the supplied meditating mascot, retain honest unavailable-challenge copy, and show only the real member balance as `EP` with a warning-token leaf. Add a recycling-tip panel that selects a shared tip per 30-minute window, preserves its counter and schedule, and offers a manual Next tip action. | Better match the supplied dashboard while respecting the earlier decision not to invent challenge, activity, submission, or impact metrics. |
+| 2026-12-23 | Collapsed USER sidebar header | Reduce the brand mark and toggle to 24px/28px and tighten header padding only while collapsed. | Keep both controls inside the fixed 64px rail so the expand arrow no longer overlaps the logo. |
+| 2026-12-23 | USER sidebar footer | Keep navigation links fixed-size in an independently scrollable sidebar region; pin the profile and a visible Log out action below it. | Prevent short viewports from compressing navigation and keep account actions reachable at the shell bottom. |
+| 2026-12-23 | Wallet and Challenges placeholders | Use the shared light AppShell, page header, and empty-state card behind the existing wallet/challenges capability guards. | Provide valid destinations for Home links without implementing the later feature workflows. |
 
 ---
 
@@ -97,7 +111,7 @@ Tailwind theme tokens added or overridden in `app/globals.css`.
 | 2026-12-14 | `--primary-foreground`, `--destructive`, `--ring` | `oklch(0.22 0.04 150)`; `oklch(0.58 0.21 26)`; `oklch(0.596 0.1274 163.2255)` | Existing semantic utilities, including `text-primary-foreground`, `bg-destructive`, and `ring-ring`, use the overridden values |
 | 2026-12-14 | `--success`, `--success-subtle`, `--warning`, `--warning-subtle`, `--info`, `--info-subtle`, `--danger`, `--danger-subtle` | `oklch(0.46 0.10 163)`; `oklch(0.9505 0.0507 163.05)`; `oklch(0.48 0.10 70)`; `oklch(0.96 0.06 90)`; `oklch(0.47 0.15 255)`; `oklch(0.95 0.03 245)`; `oklch(0.50 0.19 26)`; `oklch(0.96 0.03 25)` | `bg-*`, `text-*`, `border-*`, and `ring-*` utilities for each color token, including `bg-success-subtle` and `text-danger` |
 | 2026-12-14 | `--text-display`, `--text-h1`, `--text-h2`, `--text-h3`, `--text-body-lg`, `--text-body`, `--text-caption`, `--text-stat` | `display: clamp(1.75rem, 1.25rem + 2vw, 2.25rem)/1.22; h1: clamp(1.5rem, 1.2rem + 1.2vw, 1.875rem)/1.2; h2: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem)/1.25; h3: clamp(1rem, 0.95rem + 0.25vw, 1.125rem)/1.3; body-lg: 1rem/1.5; body: 0.875rem/1.5; caption: 0.75rem/1.35; stat: clamp(1.75rem, 1.25rem + 2vw, 2.25rem)/1.2; display letter-spacing: -0.01em` | `text-display`, `text-h1`, `text-h2`, `text-h3`, `text-body-lg`, `text-body`, `text-caption`, `text-stat` |
-| 2026-12-22 | Onboarding-scoped color tokens | `#EDF4F0` canvas; `#FFFFFF` surface; `#161F19` ink; `#505652` muted text; `#D1E1D7` panel/option borders; `#2A8627` action; `#FFFFFF` action foreground; `#E8F0EB` disabled action; `#ADB7B0` disabled text; `#45C740` active progress; `#DADBDA` inactive progress | `bg-onboarding-canvas`, `bg-onboarding-surface`, `text-onboarding-ink`, `text-onboarding-muted`, `border-onboarding-panel-border`, `border-onboarding-option-border`, `bg-onboarding-action`, `text-onboarding-action-foreground`, `bg-onboarding-disabled`, `text-onboarding-disabled-foreground`, `bg-onboarding-progress`, `bg-onboarding-progress-track`; action also generates `border-*`, `text-*`, `ring-*`, and `accent-*` utilities |
+| 2026-12-22 | Onboarding-scoped color tokens | `#EDF4F0` canvas; `#FFFFFF` surface; `#161F19` ink; `#505652` muted text; `#D1E1D7` panel/option borders; `#2A8627` action; `color-mix(in srgb, var(--onboarding-action) 90%, var(--onboarding-ink))` action hover; `#FFFFFF` action foreground; `#E8F0EB` disabled action; `#ADB7B0` disabled text; `#45C740` active progress; `#DADBDA` inactive progress | `bg-onboarding-canvas`, `bg-onboarding-surface`, `text-onboarding-ink`, `text-onboarding-muted`, `border-onboarding-panel-border`, `border-onboarding-option-border`, `bg-onboarding-action`, `hover:bg-onboarding-action-hover`, `text-onboarding-action-foreground`, `bg-onboarding-disabled`, `text-onboarding-disabled-foreground`, `bg-onboarding-progress`, `bg-onboarding-progress-track`; action also generates `border-*`, `text-*`, `ring-*`, and `accent-*` utilities |
 
 ---
 
@@ -119,10 +133,12 @@ Any value used that is not in `ui-tokens.md`. Also add it to `ui-tokens.md`.
 | `/sign-in/[[...sign-in]]` | built | Clerk prebuilt sign-in stays on EcoMate's URL; authenticated USERs route by persisted onboarding state and ADMINs go to `/admin`. Requires Clerk keys and a migrated database. |
 | `/sign-up/[[...sign-up]]` | built | New accounts and existing-account fallback enter the onboarding status resolver. Requires Clerk keys and a migrated database. |
 | `/onboarding` | built | Protected USER flow; persists consent, survey answers, and optional capability-gated reward preferences. Uses the inspiration-matched mint canvas, near-full-width white workspace, logo-only header, dynamic dot progress, stage back arrow, and three-column answer tiles; copy remains placeholder pending approval. |
-| `/survey/[phase]` | built | Protected USER route; renders only the matching due END/FOLLOW_UP survey in the shared onboarding frame and palette, then redirects closed or completed phases to `/home`. Test-database verification remains pending. |
+| `/survey/[phase]` | built | Protected USER route; renders only the matching due END/FOLLOW_UP survey in the shared onboarding frame and palette, then redirects closed or completed phases to `/home`. Database-backed phase gating and survey writes are verified on the test database. |
 | Unmatched URLs | built | Root `app/not-found.tsx` shows a friendly not-found message and history-aware Back action. |
 | `/rate-limited` | built | Frontend-only recovery screen; ready for a future rate-limit redirect, not yet connected to Arcjet. |
 | `/home` | partial | Protected and only renders for onboarded USERs; wrapped in the responsive USER shell. Full home feature remains planned; authenticated viewport verification is pending. |
+| `/guides` | built | Protected active-category grid with persisted summaries and presentation-only category icons. |
+| `/guides/[category]` | built | Protected narrow guide reader with steps, inclusion/exclusion lists, common mistakes, category-specific Log link, and one view event. |
 | `/admin` | partial | The page performs its ADMIN check inside a route-level Suspense boundary and renders inside the responsive ADMIN shell; operations pages remain planned and authenticated viewport verification is pending. |
 
 ---
@@ -194,11 +210,11 @@ Last updated: 2026-12-22
 | Text — secondary | `text-onboarding-muted`; errors use `text-danger` |
 | Text sizes | `text-display` for the current stage title, `text-body` for instructions/questions, `text-caption` for progress and placeholder notes |
 | Spacing | Full-width workspace; `max-w-[1230px]` wordmark; `max-w-[1060px]` back-arrow/content row; `max-w-[840px]` progress and form content; `max-w-[1120px]` footer action |
-| Hover and focus | `hover:bg-onboarding-canvas`, `has-[:checked]:border-onboarding-action`, `has-[:focus-visible]:ring-2` |
+| Hover and focus | Primary action uses opaque `hover:bg-onboarding-action-hover` to retain white-label contrast; choices use `hover:bg-onboarding-canvas`, `has-[:checked]:border-onboarding-action`, and `has-[:focus-visible]:ring-2` |
 | Shadow | `shadow-sm` on the workspace |
 | Accent usage | `bg-onboarding-progress` for the active dot; `bg-onboarding-action` for the primary button; disabled actions use `bg-onboarding-disabled`; native controls use `accent-onboarding-action` |
 
-**Pattern notes:** Keep EcoMate's logo and wordmark at the top-left with no hamburger on the standalone onboarding route. Its main panel spans the available viewport width; content aligns beside a back arrow, and the footer action sits at the right edge. The dot count and `aria-valuenow`/`aria-valuemax` follow visible steps when consent or reward preferences are omitted. Use accessible native radio/checkbox controls and shared survey-content/Zod definitions; attitude scales use five columns on desktop, while knowledge and reward tiles use three. Client requests use TanStack mutations and invalidate `meQueryKey`. The reward step is driven by server-returned capabilities, never an arm value in the component. Consent and survey copy remains placeholder until approved.
+**Pattern notes:** Keep EcoMate's logo and wordmark at the top-left with no hamburger on the standalone onboarding route. Its main panel spans the available viewport width; content aligns beside a back arrow, and the footer action sits at the right edge. The primary action uses the darker opaque hover token with white text, while disabled styling remains distinct. The dot count and `aria-valuenow`/`aria-valuemax` follow visible steps when consent or reward preferences are omitted. Use accessible native radio/checkbox controls and shared survey-content/Zod definitions; attitude scales use five columns on desktop, while knowledge and reward tiles use three. Client requests use TanStack mutations and invalidate `meQueryKey`. The reward step is driven by server-returned capabilities, never an arm value in the component. Consent and survey copy remains placeholder until approved.
 
 ### End and Follow-up Survey Flow
 
@@ -301,6 +317,48 @@ Last updated: 2026-12-22
 | Spacing | Match the target USER/ADMIN shell, full-width onboarding workspace, or centered Clerk card; place the loader with `absolute inset-0` and `items-center justify-center` |
 | Hover state | None |
 | Shadow | `shadow-xs` on card-shaped placeholders |
-| Accent usage | `Loader2` uses `text-primary`, `size-12`, and `animate-spin`; it appears immediately |
+| Accent usage | `Loader2` uses `text-primary`, `size-12`, and `animate-spin` with `motion-reduce:animate-none`; it appears immediately |
 
-**Pattern notes:** Center a clearly visible 48px spinner over the active loading container from the first render; do not show visible status text until the six-second threshold, when reassuring copy appears beneath it. Keep the initial status label available to assistive technology. Skeletons are decorative (`aria-hidden`) while the loading region uses `aria-busy`. USER loading includes its mobile bottom-navigation silhouette. ADMIN page-content fallback must not add another shell inside `AdminShell`; the standalone onboarding fallback matches its mint canvas, full-width white workspace, logo-only header, and dot progress. Survey loading uses the USER shell because the survey page is nested in `AppShell`. `useMe` has a 15-second stale window; continue invalidating it after mutations and retain server-side guards as the authorization source of truth.
+**Pattern notes:** Center a clearly visible 48px spinner over the active loading container from the first render and disable its animation for reduced-motion preferences; do not show visible status text until the six-second threshold, when reassuring copy appears beneath it. Keep the initial status label available to assistive technology. Skeletons are decorative (`aria-hidden`) while the loading region uses `aria-busy`. USER loading includes its mobile bottom-navigation silhouette. ADMIN page-content fallback must not add another shell inside `AdminShell`; the standalone onboarding fallback matches its mint canvas, full-width white workspace, logo-only header, and dot progress. Survey loading uses the USER shell because the survey page is nested in `AppShell`. `useMe` has a 15-second stale window; continue invalidating it after mutations and retain server-side guards as the authorization source of truth.
+
+### Guide Category Browse
+
+Files: `components/guides/GuideCategoryCard.tsx`, `components/guides/GuideCategoryGrid.tsx`, `app/guides/page.tsx`
+
+Last updated: 2026-12-23
+
+| Property | Class or pattern |
+| -------- | ---------------- |
+| Background | `bg-card`; icon tile uses `bg-accent text-accent-foreground` |
+| Border | `border border-border` |
+| Border radius | `rounded-xl` cards; `rounded-lg` icon tile |
+| Text — primary | `text-foreground`, `text-primary` for the link cue |
+| Text — secondary | `text-muted-foreground` |
+| Text sizes | `text-h3`, `text-body` |
+| Spacing | Card `gap-4 p-4 md:p-6`; icon tile `p-3`; responsive grid uses `gap-4 md:gap-6` |
+| Hover and focus | `transition-colors hover:bg-muted/50`; visible `focus-visible:ring-2 focus-visible:ring-ring` with background offset |
+| Shadow | `shadow-xs` |
+| Accent usage | Material icon tile only; icons remain decorative and mapped in UI code |
+
+**Pattern notes:** Keep the entire category card as one link to its UUID route. Use semantic tokens, a named icon mapping for seeded categories, and the shared `EmptyState` inside a bordered card when the active-category list is empty; do not expose category point values.
+
+### Guide Reader and View Tracking
+
+Files: `components/guides/GuideReader.tsx`, `components/guides/GuideViewedTracker.tsx`, `hooks/useGuideViewed.ts`, `app/guides/[category]/page.tsx`
+
+Last updated: 2026-12-23
+
+| Property | Class or pattern |
+| -------- | ---------------- |
+| Background | `bg-card` reader surface; `bg-muted` inset for common mistakes |
+| Border | `border border-border` around the reader; `border-t border-border` between guide sections |
+| Border radius | `rounded-xl` reader; `rounded-lg` inset |
+| Text — primary | `text-foreground` headings and lists; shared `bg-primary` action with `text-primary-foreground` |
+| Text — secondary | `text-muted-foreground` for the category label and common-mistakes copy |
+| Text sizes | `text-h3`, `text-body`, shared `PageHeader` title style |
+| Spacing | `max-w-[640px]` reader; card `p-4 md:p-6`; sections use `mt-6 pt-6` |
+| Hover and focus | Shared `buttonVariants` for the Log link; button focus uses the existing visible semantic ring |
+| Shadow | `shadow-xs` |
+| Accent usage | Shared semantic primary action only; the tracker has no visual output |
+
+**Pattern notes:** Keep the reader narrow and scannable, preserve the existing steps/common-mistakes content alongside the two explicit lists, and link to `/log?category={categoryId}`. The tracker posts the allowlisted `guide_viewed` event through the existing API once for each category mounted in the tracker; it renders no UI.

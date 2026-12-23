@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { readFile } from "node:fs/promises";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, getTestDatabaseUrl, resetTestDatabase } from "./testDatabase";
 import { config } from "@/server/config";
 import { bids, listings, meetupSpots } from "@/server/db/schema/auction";
 import { activityCategories, guides, proofCodes } from "@/server/db/schema/education";
 import { ledgerEntries } from "@/server/db/schema/ledger";
+import { getGuide, listCategories } from "@/server/modules/education";
 import { rewards } from "@/server/db/schema/rewards";
 import { reviewLog, submissions } from "@/server/db/schema/submissions";
 import { researchEvents } from "@/server/db/schema/study";
@@ -71,6 +73,205 @@ describe.skipIf(!testDatabaseConfigured)("database foundation", () => {
       sponsors: 2,
     });
     expect(after).toEqual(before);
+  });
+
+  it("seeds survey-aligned guide copy and preserves edits on seed reruns", async () => {
+    const db = getDb();
+    const [plastic] = await db
+      .select({ id: activityCategories.id, summary: activityCategories.summary })
+      .from(activityCategories)
+      .where(eq(activityCategories.name, "Plastic"));
+    const [guide] = await db
+      .select()
+      .from(guides)
+      .where(eq(guides.categoryId, plastic.id));
+    const seededCopy = [
+      guide.title,
+      ...guide.steps,
+      guide.commonMistakes,
+      ...guide.whatCounts,
+      ...guide.whatDoesnt,
+    ].join(" ");
+
+    expect(plastic.summary).toContain("rinse");
+    expect(seededCopy).toMatch(/quick rinse/i);
+    expect(seededCopy).toMatch(/local collection/i);
+    expect(seededCopy).not.toMatch(/points?|rewards?/i);
+
+    const categorySummaries = await db
+      .select({ summary: activityCategories.summary })
+      .from(activityCategories);
+    const allGuides = await db.select().from(guides);
+    const allEducationalCopy = [
+      ...categorySummaries.map(({ summary }) => summary),
+      ...allGuides.flatMap(({ title, steps, commonMistakes, whatCounts, whatDoesnt }) => [
+        title,
+        ...steps,
+        commonMistakes,
+        ...whatCounts,
+        ...whatDoesnt,
+      ]),
+    ].join(" ");
+
+    expect(allEducationalCopy).toMatch(/quick rinse/i);
+    expect(allEducationalCopy).toMatch(/e-waste drop-off/i);
+    expect(allEducationalCopy).toMatch(/compost food scraps/i);
+    expect(allEducationalCopy).toMatch(/use less/i);
+    expect(allEducationalCopy).toMatch(/local collection/i);
+    expect(allEducationalCopy).not.toMatch(/points?|rewards?/i);
+
+    await db
+      .update(activityCategories)
+      .set({ summary: "Hand-edited summary." })
+      .where(eq(activityCategories.id, plastic.id));
+    await db
+      .update(guides)
+      .set({
+        steps: ["Hand-edited step."],
+        commonMistakes: "Hand-edited mistake.",
+        whatCounts: ["Hand-edited inclusion."],
+        whatDoesnt: ["Hand-edited exclusion."],
+      })
+      .where(eq(guides.id, guide.id));
+
+    await seedDatabase(db);
+
+    const [editedCategory] = await db
+      .select({ summary: activityCategories.summary })
+      .from(activityCategories)
+      .where(eq(activityCategories.id, plastic.id));
+    const [editedGuide] = await db.select().from(guides).where(eq(guides.id, guide.id));
+
+    expect(editedCategory.summary).toBe("Hand-edited summary.");
+    expect(editedGuide).toMatchObject({
+      steps: ["Hand-edited step."],
+      commonMistakes: "Hand-edited mistake.",
+      whatCounts: ["Hand-edited inclusion."],
+      whatDoesnt: ["Hand-edited exclusion."],
+    });
+  });
+
+  it("lists active categories and resolves only active categories with a guide", async () => {
+    const db = getDb();
+    const [inactiveCategory] = await db
+      .insert(activityCategories)
+      .values({
+        name: "Inactive guide category",
+        summary: "Not shown in the active guide list.",
+        basePoints: 0,
+        isActive: false,
+      })
+      .returning({ id: activityCategories.id });
+    const [guideLessCategory] = await db
+      .insert(activityCategories)
+      .values({
+        name: "Guide-less category",
+        summary: "This active category has no guide yet.",
+        basePoints: 0,
+      })
+      .returning({ id: activityCategories.id });
+
+    const categories = await listCategories(db);
+    const [seededCategory] = categories.filter((category) => category.name === "Plastic");
+    const seededGuide = await getGuide(db, seededCategory.id);
+
+    expect(categories.some((category) => category.id === inactiveCategory.id)).toBe(false);
+    expect(categories.some((category) => category.id === guideLessCategory.id)).toBe(true);
+    expect(seededGuide).toMatchObject({
+      category: { id: seededCategory.id, name: "Plastic" },
+      guide: { title: "Plastic recycling" },
+    });
+    await expect(getGuide(db, randomUUID())).resolves.toBeNull();
+    await expect(getGuide(db, inactiveCategory.id)).resolves.toBeNull();
+    await expect(getGuide(db, guideLessCategory.id)).resolves.toBeNull();
+  });
+
+  it("backfills legacy placeholders without replacing edited guide fields", async () => {
+    const migration = await readFile(
+      new URL("../../server/db/migrations/0004_guides_content.sql", import.meta.url),
+      "utf8",
+    );
+
+    await getDb().transaction(async (tx) => {
+      const categoryId = randomUUID();
+      const editedCategoryId = randomUUID();
+      await tx.execute(sql.raw(`
+        CREATE TEMP TABLE activity_categories (
+          id uuid PRIMARY KEY,
+          name text NOT NULL
+        ) ON COMMIT DROP
+      `));
+      await tx.execute(sql.raw(`
+        CREATE TEMP TABLE guides (
+          id uuid PRIMARY KEY,
+          category_id uuid NOT NULL,
+          title text NOT NULL,
+          steps text[] NOT NULL,
+          common_mistakes text NOT NULL
+        ) ON COMMIT DROP
+      `));
+      await tx.execute(sql`
+        INSERT INTO activity_categories (id, name)
+        VALUES
+          (${categoryId}::uuid, 'Paper & Cardboard'),
+          (${editedCategoryId}::uuid, 'Hand-edited category')
+      `);
+      await tx.execute(sql`
+        INSERT INTO guides (id, category_id, title, steps, common_mistakes)
+        VALUES
+          (
+            ${randomUUID()}::uuid,
+            ${categoryId}::uuid,
+            'Placeholder guide: Paper and cardboard',
+            ARRAY['Placeholder seed copy. Replace with approved EcoMate content before the pilot.']::text[],
+            'Placeholder seed copy. Replace with approved EcoMate content before the pilot.'
+          ),
+          (
+            ${randomUUID()}::uuid,
+            ${editedCategoryId}::uuid,
+            'My edited guide',
+            ARRAY['Curated step.']::text[],
+            'Curated common mistake.'
+          )
+      `);
+
+      for (const statement of migration.split("--> statement-breakpoint")) {
+        if (statement.trim()) {
+          await tx.execute(sql.raw(statement));
+        }
+      }
+
+      const categories = await tx
+        .select({ name: activityCategories.name, summary: activityCategories.summary })
+        .from(activityCategories);
+      const migratedGuides = await tx
+        .select({
+          title: guides.title,
+          steps: guides.steps,
+          commonMistakes: guides.commonMistakes,
+          whatCounts: guides.whatCounts,
+          whatDoesnt: guides.whatDoesnt,
+        })
+        .from(guides);
+      const migratedPlaceholder = migratedGuides.find((guide) => guide.title === "Paper and cardboard recycling");
+      const editedGuide = migratedGuides.find((guide) => guide.title === "My edited guide");
+
+      expect(categories).toContainEqual({
+        name: "Paper & Cardboard",
+        summary: "Learn to keep accepted paper and cardboard clean, dry, and ready for local collection.",
+      });
+      expect(migratedPlaceholder?.steps).toHaveLength(4);
+      expect(migratedPlaceholder?.steps.join(" ")).toContain("clean and dry");
+      expect(migratedPlaceholder?.whatCounts).toContain(
+        "Clean, dry newspaper, office paper, and cardboard that local collection guidance accepts.",
+      );
+      expect(editedGuide).toMatchObject({
+        steps: ["Curated step."],
+        commonMistakes: "Curated common mistake.",
+        whatCounts: ["Items listed as accepted in current local collection guidance."],
+        whatDoesnt: ["Items excluded by local collection guidance or sent to a special drop-off."],
+      });
+    });
   });
 
   it("rejects negative balances and held amounts above balance", async () => {
@@ -151,7 +352,11 @@ describe.skipIf(!testDatabaseConfigured)("database foundation", () => {
       .returning({ id: users.id });
     const [category] = await db
       .insert(activityCategories)
-      .values({ name: "Append-only test category", basePoints: 1 })
+      .values({
+        name: "Append-only test category",
+        summary: "Test category summary.",
+        basePoints: 1,
+      })
       .returning({ id: activityCategories.id });
     const [proofCode] = await db
       .insert(proofCodes)
