@@ -21,7 +21,7 @@ export function GuideCategoryCard({ id, name, summary }: GuideCategoryCardProps)
 
   return (
     <Link
-      className="group flex h-full cursor-pointer flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:p-6"
+      className="group flex h-full cursor-pointer flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs transition-colors motion-reduce:transition-none hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:p-6"
       href={`/guides/${id}`}
     >
       <div className="flex items-start gap-4">
@@ -35,7 +35,7 @@ export function GuideCategoryCard({ id, name, summary }: GuideCategoryCardProps)
       </div>
       <span className="mt-auto inline-flex items-center gap-2 text-body font-semibold text-primary">
         Read guide
-        <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
+        <ArrowRight aria-hidden="true" className="size-4 transition-transform motion-reduce:transition-none motion-safe:group-hover:translate-x-0.5" />
       </span>
     </Link>
   );

@@ -24,6 +24,10 @@ describe("HomeDashboard", () => {
     expect(markup).toContain("A meditating marshmallow character with a leaf sprout");
     expect(markup).toContain("Today&#x27;s tip");
     expect(markup).toContain("No activity to show yet");
+    expect(markup).toContain("transition-colors motion-reduce:transition-none hover:bg-muted/50");
+    expect(markup).toContain(
+      "size-4 transition-transform motion-reduce:transition-none motion-safe:group-hover:translate-x-0.5",
+    );
   });
 
   it("hides EcoPoints and challenge links for members without those capabilities", () => {
@@ -62,5 +66,9 @@ describe("HomeDashboard", () => {
     expect(markup).toContain('href="/guides"');
     expect(markup).toContain('href="/guides/plastic-id"');
     expect(markup).toContain("Rinse accepted containers and check local collection rules.");
+    expect(markup).toContain("transition-colors motion-reduce:transition-none hover:bg-muted");
+    expect(markup).toContain(
+      "text-muted-foreground transition-transform motion-reduce:transition-none motion-safe:group-hover:translate-x-0.5",
+    );
   });
 });

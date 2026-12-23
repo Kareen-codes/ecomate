@@ -62,8 +62,13 @@ Shared components. Check here before building one.
 | `GuideViewedTracker` | `components/guides/GuideViewedTracker.tsx` | `categoryId` | Visually silent one-time guide-view event tracker |
 | `HomeDashboard` | `components/home/HomeDashboard.tsx` | `balance`, `canViewChallenges`, `categories`, `displayName` | Home overview with the meditating mascot, truthful challenge state, EP balance, rotating tip, guides, and activity empty state |
 | `RotatingHomeTip` | `components/home/RotatingHomeTip.tsx` | None | Accessible shared recycling tip that changes at each 30-minute window, with a manual Next tip control and visible rotation schedule |
+| `LogActivityForm` | `components/log/LogActivityForm.tsx` | `categories`, `initialCategoryId`, optional `initialWeeklyTemplateId`, `resultStatus` | Protected mock-only activity form with category guide link, optional sample challenge, and preview result |
+| `LogActivityResult` | `components/log/LogActivityResult.tsx` | `categoryName`, `onLogAnother`, `status` | Clearly labeled mock Pending review or Logged result with a reset action |
+| `PhotoSlot` | `components/log/PhotoSlot.tsx` | `id`, `label`, optional `state` | Wide/close-up photo picker with local preview and empty, uploading, and error presentation states |
+| `ProofCodeBlock` | `components/log/ProofCodeBlock.tsx` | `code`, `initialSeconds` | Muted one-time demo code panel with copy action and countdown |
+| `CountdownTimer` | `components/log/CountdownTimer.tsx` | `initialSeconds` | Accessible mm:ss countdown that announces expiry without announcing each tick |
 
-Planned (build once, reuse everywhere): `PhotoSlot`, `CountdownTimer`, `ProofCodeBlock`, `StepBar`.
+Planned (build once, reuse everywhere): `StepBar`.
 
 ---
 
@@ -91,13 +96,16 @@ Layout or interaction decisions not covered in `ui-rules.md`.
 | 2026-12-22 | Loading feedback | Shape skeletons like the USER/ADMIN shell, onboarding workspace, or Clerk auth card; center a 48px `Loader2` over the loading container, stop its spin for reduced-motion preferences, and show no visible copy until six seconds have elapsed. | Make page-load activity immediately visible while respecting motion preferences and avoiding unnecessary text during normal waits. |
 | 2026-12-22 | Interactive controls | Use `cursor-pointer` on shared buttons and USER/ADMIN navigation links; keep disabled buttons non-interactive and selectable card labels pointer-enabled. | Make actionable controls and card-like choices visually identifiable on hover. |
 | 2026-12-23 | Motion and action contrast | Use `motion-reduce:animate-none` on the loading spinner and `motion-reduce:transition-none` on shared buttons; use an opaque, darker semantic onboarding action hover token. | Respect reduced-motion settings and preserve white action-label contrast on hover. |
-| 2026-12-23 | Guide category cards | Use one full-card `/guides/{categoryId}` link with a semantic icon, persisted title/summary, `hover:bg-muted/50`, and a visible focus ring. | Keep every category card clearly clickable and keyboard accessible without adding category presentation data to the database. |
-| 2026-12-23 | Guide reader | Keep detail content in a narrow reading column; render steps and both explicit sorting lists with semantic headings, and style the activity CTA with shared button variants. | Support focused reading and preserve the category UUID in the later Log route. |
+| 2026-12-23 | Guide category cards | Use one full-card `/guides/{categoryId}` link with a semantic icon, persisted title/summary, `hover:bg-muted/50`, and a visible focus ring; disable transitions under reduced motion and gate arrow movement with `motion-safe`. | Keep every category card clearly clickable and keyboard accessible without adding category presentation data to the database. |
+| 2026-12-23 | Guide reader | Keep detail content in a narrow, left-aligned reading column; render steps and both explicit sorting lists with semantic headings, and style the activity CTA with shared button variants. | Support focused reading and preserve the category UUID in the later Log route. |
 | 2026-12-23 | Home dashboard | Use a single accent challenge panel, show the balance only with wallet capability, and pair recent-activity empty state with a compact guide list. | Preserve the supplied dashboard hierarchy without presenting unavailable personal metrics as real. |
-| 2026-12-23 | Home dashboard refinement | Use a white challenge feature card with the supplied meditating mascot, retain honest unavailable-challenge copy, and show only the real member balance as `EP` with a warning-token leaf. Add a recycling-tip panel that selects a shared tip per 30-minute window, preserves its counter and schedule, and offers a manual Next tip action. | Better match the supplied dashboard while respecting the earlier decision not to invent challenge, activity, submission, or impact metrics. |
+| 2026-12-23 | Home dashboard refinement | Use a white challenge feature card with the supplied meditating mascot, retain honest unavailable-challenge copy, and show only the real member balance as `EP` with a warning-token leaf. Add a recycling-tip panel that selects a shared tip per 30-minute window, preserves its counter and schedule, and offers a manual Next tip action. Home wallet/guide links disable transitions for reduced motion and gate arrow movement with `motion-safe`. | Better match the supplied dashboard while respecting the earlier decision not to invent challenge, activity, submission, or impact metrics. |
 | 2026-12-23 | Collapsed USER sidebar header | Reduce the brand mark and toggle to 24px/28px and tighten header padding only while collapsed. | Keep both controls inside the fixed 64px rail so the expand arrow no longer overlaps the logo. |
 | 2026-12-23 | USER sidebar footer | Keep navigation links fixed-size in an independently scrollable sidebar region; pin the profile and a visible Log out action below it. | Prevent short viewports from compressing navigation and keep account actions reachable at the shell bottom. |
 | 2026-12-23 | Wallet and Challenges placeholders | Use the shared light AppShell, page header, and empty-state card behind the existing wallet/challenges capability guards. | Provide valid destinations for Home links without implementing the later feature workflows. |
+| 2026-12-23 | `/log` activity flow | Use real activity categories and preserve the guide UUID in `/log?category={id}`; keep code, challenge, photos, and results as explicit previews. | The guide entry point remains useful while feature 10 avoids upload and save logic scheduled for later features. |
+| 2026-12-23 | `/log` result state | Pass the mock result from server-owned capabilities; `challenges` maps to Pending review and other capability sets map to Logged. | Match the roadmap’s arm outcomes without arm checks in client components or exposing study-arm labels. |
+| 2026-12-23 | `/log` photo and challenge previews | Select photos locally only, render the upload/error states from `PhotoSlot` presentation props, and label the weekly template as an example. | Prepare reusable UI for feature 11 without uploading files, recording challenge progress, or claiming the preview was saved. |
 
 ---
 
@@ -139,6 +147,7 @@ Any value used that is not in `ui-tokens.md`. Also add it to `ui-tokens.md`.
 | `/home` | partial | Protected and only renders for onboarded USERs; wrapped in the responsive USER shell. Full home feature remains planned; authenticated viewport verification is pending. |
 | `/guides` | built | Protected active-category grid with persisted summaries and presentation-only category icons. |
 | `/guides/[category]` | built | Protected narrow guide reader with steps, inclusion/exclusion lists, common mistakes, category-specific Log link, and one view event. |
+| `/log` | built | Protected feature-10 UI; category selector uses live records and guide deep links, while code, challenge, photo-upload, and result behavior remain clearly marked previews with no upload or persistence. |
 | `/admin` | partial | The page performs its ADMIN check inside a route-level Suspense boundary and renders inside the responsive ADMIN shell; operations pages remain planned and authenticated viewport verification is pending. |
 
 ---
@@ -336,11 +345,11 @@ Last updated: 2026-12-23
 | Text — secondary | `text-muted-foreground` |
 | Text sizes | `text-h3`, `text-body` |
 | Spacing | Card `gap-4 p-4 md:p-6`; icon tile `p-3`; responsive grid uses `gap-4 md:gap-6` |
-| Hover and focus | `transition-colors hover:bg-muted/50`; visible `focus-visible:ring-2 focus-visible:ring-ring` with background offset |
+| Hover and focus | `transition-colors motion-reduce:transition-none hover:bg-muted/50`; visible `focus-visible:ring-2 focus-visible:ring-ring` with background offset; arrow uses `motion-safe:group-hover:translate-x-0.5` |
 | Shadow | `shadow-xs` |
 | Accent usage | Material icon tile only; icons remain decorative and mapped in UI code |
 
-**Pattern notes:** Keep the entire category card as one link to its UUID route. Use semantic tokens, a named icon mapping for seeded categories, and the shared `EmptyState` inside a bordered card when the active-category list is empty; do not expose category point values.
+**Pattern notes:** Keep the entire category card as one link to its UUID route. Use semantic tokens, a named icon mapping for seeded categories, and the shared `EmptyState` inside a bordered card when the active-category list is empty; do not expose category point values. Disable transitions for reduced-motion preferences and gate arrow translation with `motion-safe`.
 
 ### Guide Reader and View Tracking
 
@@ -356,9 +365,114 @@ Last updated: 2026-12-23
 | Text — primary | `text-foreground` headings and lists; shared `bg-primary` action with `text-primary-foreground` |
 | Text — secondary | `text-muted-foreground` for the category label and common-mistakes copy |
 | Text sizes | `text-h3`, `text-body`, shared `PageHeader` title style |
-| Spacing | `max-w-[640px]` reader; card `p-4 md:p-6`; sections use `mt-6 pt-6` |
+| Spacing | Left-aligned `max-w-[640px]` reader; card `p-4 md:p-6`; sections use `mt-6 pt-6` |
 | Hover and focus | Shared `buttonVariants` for the Log link; button focus uses the existing visible semantic ring |
 | Shadow | `shadow-xs` |
 | Accent usage | Shared semantic primary action only; the tracker has no visual output |
 
-**Pattern notes:** Keep the reader narrow and scannable, preserve the existing steps/common-mistakes content alongside the two explicit lists, and link to `/log?category={categoryId}`. The tracker posts the allowlisted `guide_viewed` event through the existing API once for each category mounted in the tracker; it renders no UI.
+**Pattern notes:** Keep the reader narrow and scannable, preserve the existing steps/common-mistakes content alongside the two explicit lists, and link to `/log?category={categoryId}&mockCategory={mockId}` so the mock form can preselect without reading category data. The tracker posts the allowlisted `guide_viewed` event through the existing API once for each category mounted in the tracker; it renders no UI.
+
+### Log Activity Form
+
+File: `components/log/LogActivityForm.tsx`
+
+Last updated: 2026-12-23
+
+| Property | Class or pattern |
+| -------- | ---------------- |
+| Background | `bg-card` form surface |
+| Border | `border border-border` |
+| Border radius | `rounded-xl` |
+| Text — primary | `text-foreground` |
+| Text — secondary | `text-muted-foreground` |
+| Text sizes | `text-h3`, `text-body`, `text-caption` |
+| Spacing | `p-4 md:p-6`; field rhythm `space-y-4` |
+| Hover and focus | Shared select/button focus rings; guide link uses the shared `buttonVariants` link style |
+| Shadow | `shadow-xs` |
+| Accent usage | Shared `bg-primary` submit action |
+
+**Pattern notes:** Keep the form left aligned in a `max-w-[640px]` column. Render the six fixed categories in the requested order; accept a valid `mockCategory` alias (or mock ID in `category`) for preselection, and link “Read the guide” to `/guides`. The proof code is issued by the protected API and reused while active; after expiry, offer an explicit refresh. Each photo slot uploads directly to ImageKit privately, reports only its `fileId` to the form, and shows local preview/progress/error feedback. Keep Submit disabled until Feature 13 connects submission creation. The existing auth guard and AppShell profile request remain active.
+
+### Proof Code Block
+
+File: `components/log/ProofCodeBlock.tsx`
+
+Last updated: 2026-12-23
+
+| Property | Class or pattern |
+| -------- | ---------------- |
+| Background | `bg-muted` |
+| Border | None |
+| Border radius | `rounded-lg` |
+| Text — primary | `text-foreground` for the code |
+| Text — secondary | `text-secondary-foreground` |
+| Text sizes | `text-stat font-mono` for the code; `text-body` and `text-caption` for instructions |
+| Spacing | `p-4`; inner content uses `gap-3` |
+| Hover and focus | Shared outline button focus ring |
+| Shadow | None |
+| Accent usage | None |
+
+**Pattern notes:** The code is the sole focal element inside the form. It comes from the authenticated proof-code API, remains active until its server expiry, and is shared on refresh while still unused. Keep the paper-and-photo instruction next to it, provide clipboard success/error feedback, and offer “Get a new code” after expiry; show a retry action when code issuance fails.
+
+### Countdown Timer
+
+File: `components/log/CountdownTimer.tsx`
+
+Last updated: 2026-12-23
+
+| Property | Class or pattern |
+| -------- | ---------------- |
+| Background | Inherits the proof panel `bg-muted` |
+| Border | None |
+| Border radius | None |
+| Text — primary | None |
+| Text — secondary | `text-secondary-foreground`; expiry uses `text-muted-foreground` |
+| Text sizes | `font-mono text-caption tabular-nums` |
+| Spacing | Right-aligned with `gap-1` |
+| Hover and focus | None |
+| Shadow | None |
+| Accent usage | None |
+
+**Pattern notes:** Format the value as `mm:ss`; use `aria-live="off"` during ticks and a separate `role="status"` when the timer expires. At zero, show an explicit “Get a new code” action and disable it while the request is in flight.
+
+### Photo Slot
+
+File: `components/log/PhotoSlot.tsx`
+
+Last updated: 2026-12-23
+
+| Property | Class or pattern |
+| -------- | ---------------- |
+| Background | `bg-card`; progress track uses `bg-muted` |
+| Border | Empty: `border-2 border-dashed border-input`; preview: `border border-border` |
+| Border radius | `rounded-lg` |
+| Text — primary | `text-foreground` for the field label |
+| Text — secondary | `text-muted-foreground`; upload error uses `text-danger` |
+| Text sizes | `text-body` label and `text-caption` status |
+| Spacing | `aspect-4/3`; field `space-y-2` |
+| Hover and focus | `hover:bg-muted`; `focus-within:ring-2 focus-within:ring-ring` with background offset |
+| Shadow | None |
+| Accent usage | Shared `bg-success` progress indicator |
+
+**Pattern notes:** Keep Wide shot and Close-up in equal columns. Use the native camera/file picker (`accept="image/*"`, `capture="environment"`), show the local preview during upload and after completion, and revoke its object URL when replaced or unmounted. Use the server-returned folder and upload policy; show progress, allow retry for network/provider failures, and let users replace/remove a file. Each slot reports its ImageKit `fileId` to the form; activity submission remains disabled until Feature 13.
+
+### Log Activity Result
+
+File: `components/log/LogActivityResult.tsx`
+
+Last updated: 2026-12-23
+
+| Property | Class or pattern |
+| -------- | ---------------- |
+| Background | `bg-card`; message inset uses `bg-muted` |
+| Border | `border border-border` |
+| Border radius | `rounded-xl`; message inset `rounded-lg` |
+| Text — primary | `text-foreground` |
+| Text — secondary | `text-muted-foreground` and `text-secondary-foreground` |
+| Text sizes | `text-h3`, `text-body`, `text-caption` |
+| Spacing | `p-4 md:p-6`; vertical rhythm `space-y-4` |
+| Hover and focus | Shared primary button focus ring |
+| Shadow | `shadow-xs` |
+| Accent usage | Shared semantic submission `StatusBadge` |
+
+**Pattern notes:** Show the status from a server-supplied mock result, not a component arm check. Keep “Activity preview” and the explicit not-uploaded/not-saved copy visible with either status, and use “Log another” to return to the form.

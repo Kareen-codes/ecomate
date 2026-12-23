@@ -11,6 +11,9 @@ export const config = {
   AI_PASS: 0.8,
   AI_REVIEW_MIN: 0.4,
   UPLOAD_MAX_BYTES: 5_000_000,
+  UPLOAD_AUTH_RATE_LIMIT_PER_MIN: 10,
+  PROOF_CODE_RATE_LIMIT_PER_MIN: 3,
+  PROOF_FOLDER_PREFIX: "/proofs",
   BID_LIMIT_PER_MIN: 10,
   PERSONAL_CHALLENGE_CADENCE_DAYS: 7,
   TIMEZONE: "Africa/Lagos",
@@ -63,4 +66,8 @@ export type Capability = (typeof CAPABILITIES)[StudyArm][number];
 
 export function getCapabilities(arm: StudyArm | null): Capability[] {
   return arm ? [...CAPABILITIES[arm]] : [];
+}
+
+export function getProofFolderForUser(userId: string): string {
+  return `${config.PROOF_FOLDER_PREFIX}/${userId}/`;
 }

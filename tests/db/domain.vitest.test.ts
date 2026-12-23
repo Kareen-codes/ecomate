@@ -15,6 +15,7 @@ import { users } from "@/server/db/schema/users";
 import { seedDatabase } from "@/server/db/seed/seedDatabase";
 import { sponsors, weeklyTemplates } from "@/server/db/schema/challenges";
 import { recordClientEvent, recordEvent } from "@/server/modules/study";
+import { issueProofCode } from "@/server/modules/files";
 
 const testDatabaseConfigured = Boolean(getTestDatabaseUrl());
 
@@ -320,6 +321,25 @@ describe.skipIf(!testDatabaseConfigured)("database foundation", () => {
       payload: {},
     });
     expect(event.payload).not.toHaveProperty("userId");
+  });
+
+  it("reuses an active proof code and replaces it after expiry", async () => {
+    const db = getDb();
+    const [user] = await db
+      .insert(users)
+      .values({ clerkId: `proof-code-${randomUUID()}`, email: "proof-code@example.test" })
+      .returning({ id: users.id });
+    const now = new Date("2026-12-23T12:00:00.000Z");
+
+    const first = await issueProofCode(db, user.id, now);
+    const reused = await issueProofCode(db, user.id, new Date(now.getTime() + 1_000));
+    const renewed = await issueProofCode(db, user.id, new Date(Date.parse(first.expiresAt) + 1));
+
+    expect(reused).toEqual(first);
+    expect(renewed.code).not.toBe(first.code);
+    expect(Date.parse(renewed.expiresAt)).toBe(
+      Date.parse(first.expiresAt) + config.PROOF_CODE_TTL_MINUTES * 60_000 + 1,
+    );
   });
 
   it("rejects client guide events for unknown categories", async () => {

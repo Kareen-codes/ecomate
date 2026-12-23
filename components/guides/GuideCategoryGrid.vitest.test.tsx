@@ -27,6 +27,8 @@ describe("GuideCategoryGrid", () => {
     expect(markup).toContain("Rinse accepted containers and check local collection rules.");
     expect(markup).toContain("Prepare accepted glass packaging safely.");
     expect(markup.match(/<svg/g)).toHaveLength(4);
+    expect(markup.match(/motion-reduce:transition-none/g)).toHaveLength(4);
+    expect(markup.match(/motion-safe:group-hover:translate-x-0\.5/g)).toHaveLength(2);
   });
 
   it("shows a helpful empty state when no categories are available", () => {
