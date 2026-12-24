@@ -261,12 +261,19 @@ Return JSON: isRecycledArt, confidence (0 to 1), materials (list), reason (one s
 ```typescript
 // app/api/uploads/auth/route.ts
 import { getUploadAuthParams } from "@imagekit/next/server";
+import { getProofFolderForUser } from "@/server/config";
 
 const { token, expire, signature } = getUploadAuthParams({
   privateKey: process.env.IMAGEKIT_PRIVATE_KEY!,
   publicKey: process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY!,
 });
-// return { token, expire, signature, publicKey }
+return ok({
+  token,
+  expire,
+  signature,
+  publicKey: process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY!,
+  folder: getProofFolderForUser(user.id),
+});
 ```
 
 ### Upload (Client)
@@ -278,7 +285,7 @@ const result = await upload({
   ...auth, // token, expire, signature, publicKey
   file,
   fileName: file.name,
-  folder: `/proofs/${userId}/`,
+  folder: auth.folder,
   isPrivateFile: true, // proofs only
   useUniqueFileName: true,
   abortSignal: controller.signal,
@@ -374,8 +381,14 @@ import arcjet, { fixedWindow } from "@arcjet/next";
 
 export const aj = arcjet({
   key: process.env.ARCJET_KEY!,
-  characteristics: ["userId"],
-  rules: [fixedWindow({ mode: "LIVE", window: "60s", max: RATE_LIMIT_MAX })],
+  rules: [
+    fixedWindow({
+      characteristics: ["userId"],
+      mode: "LIVE",
+      window: "60s",
+      max: RATE_LIMIT_MAX,
+    }),
+  ],
 });
 
 // inside handle(), after auth

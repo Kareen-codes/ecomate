@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** 3 — Learn and Log (in progress)
-**Last completed:** 09 Guides — active-category browse page, focused guide reader, safe content migration, and once-per-category view event
-**Next:** 10 Log Activity — Full UI
+**Last completed:** 10 Log Activity — protected mock UI with six local categories, local photo previews, and mock result states
+**Next:** 11 Uploads and Proof Codes
 
 ---
 
@@ -31,8 +31,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ### Phase 3 — Learn and Log
 
 - [x] 09 Guides (persisted summaries and sorting lists, active-category grid, focused reader, existing event route tracking, and migration/seed preservation tests)
-- [ ] 10 Log Activity — Full UI
-- [ ] 11 Uploads and Proof Codes
+- [x] 10 Log Activity — Full UI (protected `/log` route, six local mock categories, guide preselection aliases, fixed proof code/countdown, local photo slots and presentation states, and capability-driven result states; no activity database/API/upload/save; focused tests, typecheck, and lint pass)
+- [ ] 11 Uploads and Proof Codes (implemented; test-DB authentication and live ImageKit phone-upload verification remain pending)
 - [ ] 12 Wallet and Ledger (Arms B, C)
 - [ ] 13 Submission Create
 - [ ] 14 My Submissions
@@ -76,6 +76,9 @@ Update this file after every completed feature. Any AI agent reading this should
 
 _Add decisions here as they are made during implementation._
 
+- 2026-12-23: Feature 11 uses ImageKit direct browser uploads with server-issued auth parameters and a server-computed `/proofs/{userId}/` folder from `server/config.ts`; each slot reports its `fileId` to the form. Server verification enforces folder, private-file, MIME, and size policy and removes rejected files. Proof codes are cryptographically random, serialized per user, reused while active, and expire after the configured TTL. Arcjet limits are 10 upload-auth and 3 proof-code requests per minute per authenticated Clerk user. Submission remains disabled until Feature 13.
+- 2026-12-23: Feature 10 uses six local mock categories and fixed proof-code/countdown fixtures; it performs no activity data reads/writes, API calls, uploads, or saves. The existing authentication guard and AppShell profile request remain, and guide detail links preserve the guide UUID while adding a stable `mockCategory` alias for Log preselection. Photo selection creates only a local preview.
+- 2026-12-23: Pending review versus Logged is passed from the server using the `challenges` capability; client components receive only the result status and never branch on a study arm. All challenge examples and result copy identify the flow as a preview.
 - 2026-12-23: Guides adds only `activity_categories.summary`, `guides.what_counts`, and `guides.what_doesnt`; server components read through `education` inside `withDb()`, while the existing `POST /api/events` route records one `guide_viewed` event per mounted category. The forward migration upgrades only exact seeded placeholders and preserves edited guide content and existing fields.
 - 2026-12-14: Built the responsive screenshot-inspired public homepage using both supplied local images and the documented DM Sans, Lora, and IBM Plex Mono fonts. Sample metrics, partner categories, and testimonials are explicitly illustrative; authentication is not implemented.
 - 2026-12-14: Added Clerk's EcoMate-hosted `/sign-in` and `/sign-up` routes, protected `/onboarding` and `/home` pages, and route-specific redirects. Configure `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` from the Clerk dashboard before running auth flows; database-backed roles and onboarding remain unimplemented.
@@ -111,13 +114,15 @@ _Add notes here as the build progresses — workarounds, patterns, anything that
 
 - The public landing page and auth entry pages remain public. Protected onboarding and Home access reads the database; a Clerk session alone does not grant Home access.
 - Consent, survey, and education seed content are placeholders and must be replaced with approved research materials before participant enrollment. Guides migration, placeholder backfill, and idempotent seed verification passed on `DATABASE_URL_TEST`; the configured `.env` database was not changed during feature 09 implementation.
-- React Hook Form and Arcjet are not installed; TanStack Query is configured through the app provider. Onboarding and survey forms use native accessible controls and TanStack mutations that invalidate `meQueryKey`; add sensitive-route rate limits with the features that need them and their library guidance.
+- React Hook Form remains uninstalled; TanStack Query is configured through the app provider. Onboarding and survey forms use native accessible controls and TanStack mutations that invalidate `meQueryKey`.
 - The Phase 1 setup checks pass locally. GitHub Actions will run after the changes are pushed; set `DATABASE_URL_TEST` in repository secrets before database integration tests are required.
 - Signed-out `/api/me` returns 401, and public `/`, `/sign-in`, and `/sign-up` return 200 in production mode. Signed-in `/api/me` and USER-versus-ADMIN page/API behavior remain unverified without a test branch and authenticated session.
-- Arcjet is not installed and its applicable skill is unavailable in this checkout; sensitive-route rate-limit integration remains pending.
+- Feature 11 adds Arcjet to the upload-auth and proof-code routes; configure `ARCJET_KEY` before production rate-limit enforcement.
 - `/rate-limited` is a presentation route only. Connect it to a future Arcjet `RATE_LIMITED` response/redirect when that integration is implemented.
 - Live authenticated USER/ADMIN browser checks at 375px and 1440px remain blocked without a configured test database and role-specific sessions; automated component tests cover both role branches and their responsive breakpoint classes.
 - The user reports that the configured database and live end-to-end event behavior for Phase 1 feature 05 were verified. This session did not independently repeat those checks; Phase 1 remains in progress for outstanding feature 02/03 verification.
 - Phase 2 features 07 and 08 now pass all ten database integration tests on `DATABASE_URL_TEST`. The due-survey Home banner remains intentionally deferred to feature 18.
 - The requested Home refresh is a visual and navigation slice only; no Home, Wallet, or Challenges data workflows were added, so feature 18 and later Wallet/Challenges features remain incomplete.
 - 2026-12-23: For the Home visual refinement, typecheck, lint, production build, focused Home/shell tests, and all 14 Node tests pass. The full Vitest run had four slow database test timeouts at the default five seconds; a serial diagnostic confirmed slow remote DB work and encountered a reset deadlock after the onboarding assignment exceeded 20 seconds. No Home UI tests failed.
+- 2026-12-23: Feature 10 revised verification: all 19 focused Log Activity/Guide tests, typecheck, lint, and scoped diff checks pass. No database-backed feature tests are needed for the mock-only Log flow; the prior full Vitest run's database integration failures were caused by rejected `DATABASE_URL_TEST` authentication.
+- 2026-12-23: Feature 11's 27 focused UI, ImageKit-mock, proof-code-generator, and Arcjet tests pass; typecheck, lint, production build, and `git diff --check` pass. The proof-code persistence test could not reach its assertions because the configured test DB rejected authentication; live upload verification also needs ImageKit credentials and a signed-in USER session.

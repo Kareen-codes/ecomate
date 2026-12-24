@@ -160,23 +160,23 @@ describe("responsive application shells", () => {
     expect(markup).toContain("pb-24");
   });
 
-  it("renders USER loading, failure, and wrong-role states without protected content", () => {
+  it("keeps USER page content rendered across loading, failure, and client role-mismatch states", () => {
     vi.mocked(useMe).mockReturnValue(meResult(undefined, "pending"));
-    expect(renderMarkup(createElement(AppShell, null, "Protected content"))).toContain(
-      'aria-label="Loading page"',
-    );
+    const loadingMarkup = renderMarkup(createElement(AppShell, null, "Protected content"));
+    expect(loadingMarkup).toContain('aria-busy="true"');
+    expect(loadingMarkup).toContain("Protected content");
 
     vi.mocked(useMe).mockReturnValue(meResult(undefined, "error"));
-    expect(renderMarkup(createElement(AppShell, null, "Protected content"))).toContain(
-      "Reload the page to try loading your account again.",
-    );
+    const errorMarkup = renderMarkup(createElement(AppShell, null, "Protected content"));
+    expect(errorMarkup).toContain("Reload the page to try loading your account again.");
+    expect(errorMarkup).toContain("Protected content");
 
     vi.mocked(useMe).mockReturnValue(meResult(adminProfile));
     const wrongRoleMarkup = renderMarkup(
       createElement(AppShell, null, "Protected content"),
     );
     expect(wrongRoleMarkup).toContain("Open the area available to your account");
-    expect(wrongRoleMarkup).not.toContain("Protected content");
+    expect(wrongRoleMarkup).toContain("Protected content");
   });
 
   it("renders ADMIN operations and summary badges with desktop and mobile navigation", () => {

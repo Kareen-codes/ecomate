@@ -24,7 +24,7 @@ type HandleOptions<TBody, TParams, TQuery> = Readonly<{
   access: "authenticated" | "user" | "admin";
   onboarded?: boolean;
   capability?: Capability;
-  rateLimit?: (clerkUserId: string) => Promise<void>;
+  rateLimit?: (clerkUserId: string, request: Request) => Promise<void>;
   schema: ZodType<TBody>;
   params?: ZodType<TParams>;
   query?: ZodType<TQuery>;
@@ -81,7 +81,7 @@ export function handle<TBody, TParams = undefined, TQuery = undefined>(
       const clerkUserId = await requireUserSessionId();
 
       if (options.rateLimit) {
-        await options.rateLimit(clerkUserId);
+        await options.rateLimit(clerkUserId, request);
       }
 
       const connection = createDb();

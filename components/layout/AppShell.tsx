@@ -97,6 +97,27 @@ function NotificationLink({ unreadCount }: Readonly<{ unreadCount: number }>) {
   );
 }
 
+function UserShellFallback({
+  children,
+  description,
+  onRetry,
+}: Readonly<{
+  children: ReactNode;
+  description: string;
+  onRetry: () => void;
+}>) {
+  return (
+    <div className="min-h-dvh bg-background">
+      <div className="mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 lg:px-8">
+        <ErrorState description={description} onRetry={onRetry} />
+      </div>
+      <main className="mx-auto flex w-full max-w-[1120px] flex-col gap-6 px-4 pb-24 sm:px-6 lg:px-8">
+        {children}
+      </main>
+    </div>
+  );
+}
+
 export function AppShell({ children }: AppShellProps) {
   const profile = useMe();
   usePostHogIdentity(profile.data);
@@ -106,28 +127,28 @@ export function AppShell({ children }: AppShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
 
   if (profile.isPending) {
-    return <ShellLoading kind="user" />;
+    return <ShellLoading kind="user">{children}</ShellLoading>;
   }
 
   if (profile.isError || !profile.data) {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-[1120px] items-center justify-center px-4 py-6 sm:px-6 lg:px-8">
-        <ErrorState
-          description="Reload the page to try loading your account again."
-          onRetry={() => void profile.refetch()}
-        />
-      </main>
+      <UserShellFallback
+        description="Reload the page to try loading your account again."
+        onRetry={() => void profile.refetch()}
+      >
+        {children}
+      </UserShellFallback>
     );
   }
 
   if (profile.data.role !== "USER") {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-[1120px] items-center justify-center px-4 py-6 sm:px-6 lg:px-8">
-        <ErrorState
-          description="Open the area available to your account and try again."
-          onRetry={() => void profile.refetch()}
-        />
-      </main>
+      <UserShellFallback
+        description="Open the area available to your account and try again."
+        onRetry={() => void profile.refetch()}
+      >
+        {children}
+      </UserShellFallback>
     );
   }
 

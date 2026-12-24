@@ -235,12 +235,12 @@ Build with mock data. No upload or save.
 **Logic:**
 
 - `GET /api/uploads/auth`: Arcjet rate limit by user id. Returns ImageKit signed upload params
-- `server/modules/files`: `verifyUpload(fileId, { userId })`. Fetch file details from ImageKit. Check folder is `/proof/{userId}`, private, mime in `ALLOWED_MIME`, size at most `UPLOAD_MAX_BYTES`. On failure delete the file and throw `UPLOAD_INVALID`. Also `signedUrl(path)` using `SIGNED_URL_TTL_SECONDS`
-- `hooks/useProofUpload.ts`: get params, call `upload()` with folder `/proof/{userId}`, `isPrivateFile: true`, progress callback, abort on unmount. Returns `fileId`
+- `server/modules/files`: `verifyUpload(fileId, { userId })`. Fetch file details from ImageKit. Check folder is `/proofs/{userId}/`, private, mime in `ALLOWED_MIME`, size at most `UPLOAD_MAX_BYTES`. On failure delete the file and throw `UPLOAD_INVALID`. Also `signedUrl(path)` using `SIGNED_URL_TTL_SECONDS`
+- `hooks/useProofUpload.ts`: get signed params and the server-computed user folder, call `upload()` with that folder and `isPrivateFile: true`, progress callback, abort on unmount. Returns `fileId`
 - `PhotoSlot` file input: `accept="image/*" capture="environment"`. Shows local preview, progress, error with retry
 - `POST /api/proof-codes`: `issueProofCode`. If the user has an active unused unexpired code, return it. Otherwise create one with `PROOF_CODE_LENGTH` characters from an unambiguous alphabet using `crypto.randomInt`. Expiry `PROOF_CODE_TTL_MINUTES`
 - `hooks/useProofCode.ts`. Countdown reaches zero: show "Get a new code"
-- Wire `/log` photo slots and code block. Submit stays disabled until both photos are uploaded
+- Wire `/log` photo slots and code block. Keep Submit disabled until Feature 13 adds submission creation
 - Tests with mocked ImageKit: wrong folder, public file, wrong mime, oversize all delete the file and return `UPLOAD_INVALID`. Code reuse of an active code
 
 **Done when:** two photos upload from a phone, and are private in ImageKit under the user folder.

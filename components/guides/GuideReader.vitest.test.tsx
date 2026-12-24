@@ -30,6 +30,9 @@ describe("GuideReader", () => {
     expect(markup).toContain("What doesn’t");
     expect(markup).toContain("Batteries and electronics.");
     expect(markup).toContain("Common mistakes");
-    expect(markup).toContain('href="/log?category=metal-category-id"');
+    expect(markup).toContain(
+      'href="/log?category=metal-category-id&amp;mockCategory=metal"',
+    );
+    expect(markup).not.toContain('class="mx-auto flex w-full max-w-[640px]');
   });
 });

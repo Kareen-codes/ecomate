@@ -75,7 +75,7 @@ export function HomeDashboard({
 
         {balance !== null ? (
           <Link
-            className="group flex min-h-56 cursor-pointer flex-col justify-between gap-5 rounded-xl border border-border bg-card p-5 shadow-xs transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:p-6"
+            className="group flex min-h-56 cursor-pointer flex-col justify-between gap-5 rounded-xl border border-border bg-card p-5 shadow-xs transition-colors motion-reduce:transition-none hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:p-6"
             href="/wallet"
           >
             <div className="flex items-center justify-between gap-3">
@@ -92,7 +92,7 @@ export function HomeDashboard({
             </span>
             <span className="inline-flex items-center gap-2 text-body font-semibold text-success">
               Open wallet
-              <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight aria-hidden="true" className="size-4 transition-transform motion-reduce:transition-none motion-safe:group-hover:translate-x-0.5" />
             </span>
           </Link>
         ) : null}
@@ -130,7 +130,7 @@ export function HomeDashboard({
               {categories.map((category) => (
                 <li key={category.id}>
                   <Link
-                    className="group flex cursor-pointer items-start gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex cursor-pointer items-start gap-3 rounded-lg px-2 py-3 transition-colors motion-reduce:transition-none hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     href={`/guides/${category.id}`}
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
@@ -146,7 +146,7 @@ export function HomeDashboard({
                     </span>
                     <ArrowRight
                       aria-hidden="true"
-                      className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                      className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none motion-safe:group-hover:translate-x-0.5"
                     />
                   </Link>
                 </li>

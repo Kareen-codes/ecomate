@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { JSX } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
+import { getMockLogCategoryIdForGuideName } from "@/mocks/log";
 import type { CategoryGuide } from "@/server/modules/education";
 
 type GuideReaderProps = Readonly<{
@@ -11,8 +12,10 @@ type GuideReaderProps = Readonly<{
 }>;
 
 export function GuideReader({ categoryId, category, guide }: GuideReaderProps): JSX.Element {
+  const mockLogCategoryId = getMockLogCategoryIdForGuideName(category.name);
+
   return (
-    <article className="mx-auto flex w-full max-w-[640px] flex-col gap-6">
+    <article className="flex w-full max-w-[640px] flex-col gap-6">
       <PageHeader title={guide.title} description={category.name} />
       <section className="rounded-xl border border-border bg-card p-4 shadow-xs md:p-6">
         <section aria-labelledby="guide-steps-heading">
@@ -55,7 +58,7 @@ export function GuideReader({ categoryId, category, guide }: GuideReaderProps): 
       </section>
       <Link
         className={buttonVariants({ size: "lg" })}
-        href={`/log?category=${categoryId}`}
+        href={`/log?category=${categoryId}${mockLogCategoryId ? `&mockCategory=${mockLogCategoryId}` : ""}`}
       >
         Log this activity
       </Link>
