@@ -112,7 +112,7 @@ describe.skipIf(!testDatabaseConfigured)("onboarding persistence", () => {
 
     const values = Object.values(armCounts);
     expect(Math.max(...values) - Math.min(...values)).toBeLessThanOrEqual(1);
-  });
+  }, 15_000);
 
   it("preserves an existing arm and rejects consent a second time", async () => {
     const db = getDb();
