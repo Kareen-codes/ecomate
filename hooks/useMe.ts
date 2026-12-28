@@ -4,6 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { meApiResponseSchema, type MeResponse } from "@/shared/schemas/me";
 import { meQueryKey } from "@/hooks/me/queryKeys";
 
+export class MeApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = "MeApiError";
+  }
+}
+
 async function fetchMe(): Promise<MeResponse> {
   const response = await fetch("/api/me", {
     cache: "no-store",
@@ -11,7 +18,7 @@ async function fetchMe(): Promise<MeResponse> {
   });
 
   if (!response.ok) {
-    throw new Error("Unable to load your EcoMate profile.");
+    throw new MeApiError(response.status, "Unable to load your EcoMate profile.");
   }
 
   const payload: unknown = await response.json();

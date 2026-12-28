@@ -7,9 +7,9 @@ describe("GuideReader", () => {
   it("renders the guide sections and activity link for the category UUID", () => {
     const markup = renderToStaticMarkup(
       createElement(GuideReader, {
-        categoryId: "metal-category-id",
+        categoryId: "6d2d4897-29f1-46c0-a395-50e9a1f2cdb3",
         category: {
-          id: "metal-category-id",
+          id: "6d2d4897-29f1-46c0-a395-50e9a1f2cdb3",
           name: "Metal",
           summary: "Sort metal containers using local collection guidance.",
         },
@@ -31,8 +31,9 @@ describe("GuideReader", () => {
     expect(markup).toContain("Batteries and electronics.");
     expect(markup).toContain("Common mistakes");
     expect(markup).toContain(
-      'href="/log?category=metal-category-id&amp;mockCategory=metal"',
+      'href="/log?category=6d2d4897-29f1-46c0-a395-50e9a1f2cdb3"',
     );
+    expect(markup).not.toContain("mockCategory");
     expect(markup).not.toContain('class="mx-auto flex w-full max-w-[640px]');
   });
 });

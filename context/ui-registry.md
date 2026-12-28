@@ -62,11 +62,16 @@ Shared components. Check here before building one.
 | `GuideViewedTracker` | `components/guides/GuideViewedTracker.tsx` | `categoryId` | Visually silent one-time guide-view event tracker |
 | `HomeDashboard` | `components/home/HomeDashboard.tsx` | `balance`, `canViewChallenges`, `categories`, `displayName` | Home overview with the meditating mascot, truthful challenge state, EP balance, rotating tip, guides, and activity empty state |
 | `RotatingHomeTip` | `components/home/RotatingHomeTip.tsx` | None | Accessible shared recycling tip that changes at each 30-minute window, with a manual Next tip control and visible rotation schedule |
-| `LogActivityForm` | `components/log/LogActivityForm.tsx` | `categories`, `initialCategoryId`, optional `initialWeeklyTemplateId`, `resultStatus` | Protected mock-only activity form with category guide link, optional sample challenge, and preview result |
-| `LogActivityResult` | `components/log/LogActivityResult.tsx` | `categoryName`, `onLogAnother`, `status` | Clearly labeled mock Pending review or Logged result with a reset action |
-| `PhotoSlot` | `components/log/PhotoSlot.tsx` | `id`, `label`, optional `state` | Wide/close-up photo picker with local preview and empty, uploading, and error presentation states |
-| `ProofCodeBlock` | `components/log/ProofCodeBlock.tsx` | `code`, `initialSeconds` | Muted one-time demo code panel with copy action and countdown |
+| `LogActivityForm` | `components/log/LogActivityForm.tsx` | `categories`, `initialCategoryId`, `initialTemplateId`, `unavailableTemplateRequested`, `weekly` | Protected submission form with real categories, proof/photo controls, optional current-week link, and success/error states |
+| `LogActivityResult` | `components/log/LogActivityResult.tsx` | `categoryName`, `onLogAnother`, `result` | Participant-safe saved result with status, any returned credit, and a reset action |
+| `PhotoSlot` | `components/log/PhotoSlot.tsx` | `id`, `label`, `onFileIdChange`, optional `state` | Wide/close-up private upload with local preview and empty, uploading, and error presentation states |
+| `ProofCodeBlock` | `components/log/ProofCodeBlock.tsx` | `code`, `error`, `isLoading`, `onRetry`, `secondsRemaining` | Muted server-issued one-time proof code panel with copy action and countdown |
 | `CountdownTimer` | `components/log/CountdownTimer.tsx` | `initialSeconds` | Accessible mm:ss countdown that announces expiry without announcing each tick |
+| `WalletDashboard` | `components/wallet/WalletDashboard.tsx` | None | Shared-cache wallet summary, daily cap meter, and protected ledger history |
+| `WalletLedgerList` | `components/wallet/WalletLedgerList.tsx` | `entries`, `hasNextPage`, `isFetchingNextPage`, `isFetchNextPageError`, `onLoadMore` | Divided EcoPoints activity rows with signed amounts and cursor paging |
+| `SubmissionsDashboard` | `components/submissions/SubmissionsDashboard.tsx` | None | Owner-scoped status tabs, counts, pending-aware polling, and Log action |
+| `SubmissionList` | `components/submissions/SubmissionList.tsx` | `entries`, `isFiltered`, paging and retry state | Divided submission rows with empty and load-more states |
+| `SubmissionRow` | `components/submissions/SubmissionRow.tsx` | `entry` | Signed WIDE thumbnail, category/date/context, safe reason, optional EcoPoints, and status badge |
 
 Planned (build once, reuse everywhere): `StepBar`.
 
@@ -106,6 +111,7 @@ Layout or interaction decisions not covered in `ui-rules.md`.
 | 2026-12-23 | `/log` activity flow | Use real activity categories and preserve the guide UUID in `/log?category={id}`; keep code, challenge, photos, and results as explicit previews. | The guide entry point remains useful while feature 10 avoids upload and save logic scheduled for later features. |
 | 2026-12-23 | `/log` result state | Pass the mock result from server-owned capabilities; `challenges` maps to Pending review and other capability sets map to Logged. | Match the roadmap’s arm outcomes without arm checks in client components or exposing study-arm labels. |
 | 2026-12-23 | `/log` photo and challenge previews | Select photos locally only, render the upload/error states from `PhotoSlot` presentation props, and label the weekly template as an example. | Prepare reusable UI for feature 11 without uploading files, recording challenge progress, or claiming the preview was saved. |
+| 2026-12-24 | `/wallet` | Keep one spendable-balance focal panel, then the daily cap meter, then one divided transaction list; display held points as auction-bid reserves and show zero-credit rows without a positive sign. | Preserve the documented hierarchy and explain the ledger without implying that Feature 12 implements bidding or settlement workflows. |
 
 ---
 
@@ -148,6 +154,7 @@ Any value used that is not in `ui-tokens.md`. Also add it to `ui-tokens.md`.
 | `/guides` | built | Protected active-category grid with persisted summaries and presentation-only category icons. |
 | `/guides/[category]` | built | Protected narrow guide reader with steps, inclusion/exclusion lists, common mistakes, category-specific Log link, and one view event. |
 | `/log` | built | Protected feature-10 UI; category selector uses live records and guide deep links, while code, challenge, photo-upload, and result behavior remain clearly marked previews with no upload or persistence. |
+| `/wallet` | partial | Protected wallet dashboard, shared balance chip, and cursor-paged ledger UI are implemented; Neon ledger invariants still need verification against a working test branch. |
 | `/admin` | partial | The page performs its ADMIN check inside a route-level Suspense boundary and renders inside the responsive ADMIN shell; operations pages remain planned and authenticated viewport verification is pending. |
 
 ---
@@ -334,7 +341,7 @@ Last updated: 2026-12-22
 
 Files: `components/guides/GuideCategoryCard.tsx`, `components/guides/GuideCategoryGrid.tsx`, `app/guides/page.tsx`
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 | Property | Class or pattern |
 | -------- | ---------------- |
@@ -355,7 +362,7 @@ Last updated: 2026-12-23
 
 Files: `components/guides/GuideReader.tsx`, `components/guides/GuideViewedTracker.tsx`, `hooks/useGuideViewed.ts`, `app/guides/[category]/page.tsx`
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 | Property | Class or pattern |
 | -------- | ---------------- |
@@ -370,13 +377,13 @@ Last updated: 2026-12-23
 | Shadow | `shadow-xs` |
 | Accent usage | Shared semantic primary action only; the tracker has no visual output |
 
-**Pattern notes:** Keep the reader narrow and scannable, preserve the existing steps/common-mistakes content alongside the two explicit lists, and link to `/log?category={categoryId}&mockCategory={mockId}` so the mock form can preselect without reading category data. The tracker posts the allowlisted `guide_viewed` event through the existing API once for each category mounted in the tracker; it renders no UI.
+**Pattern notes:** Keep the reader narrow and scannable, preserve the existing steps/common-mistakes content alongside the two explicit lists, and link to `/log?category={categoryId}` so the active category UUID preselects directly. The tracker posts the allowlisted `guide_viewed` event through the existing API once for each category mounted in the tracker; it renders no UI.
 
 ### Log Activity Form
 
 File: `components/log/LogActivityForm.tsx`
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 | Property | Class or pattern |
 | -------- | ---------------- |
@@ -384,20 +391,20 @@ Last updated: 2026-12-23
 | Border | `border border-border` |
 | Border radius | `rounded-xl` |
 | Text — primary | `text-foreground` |
-| Text — secondary | `text-muted-foreground` |
+| Text — secondary | `text-muted-foreground`; errors use `text-danger` |
 | Text sizes | `text-h3`, `text-body`, `text-caption` |
-| Spacing | `p-4 md:p-6`; field rhythm `space-y-4` |
-| Hover and focus | Shared select/button focus rings; guide link uses the shared `buttonVariants` link style |
+| Spacing | `p-4 md:p-6`; field rhythm `space-y-4`; weekly inset `p-3` |
+| Hover and focus | Shared select/button/checkbox focus rings; guide link uses the shared `buttonVariants` link style |
 | Shadow | `shadow-xs` |
-| Accent usage | Shared `bg-primary` submit action |
+| Accent usage | Shared `bg-primary` submit action; optional weekly inset uses `bg-muted` |
 
-**Pattern notes:** Keep the form left aligned in a `max-w-[640px]` column. Render the six fixed categories in the requested order; accept a valid `mockCategory` alias (or mock ID in `category`) for preselection, and link “Read the guide” to `/guides`. The proof code is issued by the protected API and reused while active; after expiry, offer an explicit refresh. Each photo slot uploads directly to ImageKit privately, reports only its `fileId` to the form, and shows local preview/progress/error feedback. Keep Submit disabled until Feature 13 connects submission creation. The existing auth guard and AppShell profile request remain active.
+**Pattern notes:** Keep the form left aligned in a `max-w-[640px]` column and populate categories from active seeded records. Guide preselection uses the category UUID directly, and “Read the guide” links to `/guides/{categoryId}`. Keep the existing proof-code block and private two-slot upload flow; enable “Log activity” only when category, unexpired code, and both uploaded file IDs are ready. Offer the current weekly template only while it is active and below target, with an explicit optional checkbox. Keep failures actionable without clearing photo selections, and do not show arm or audit details.
 
 ### Proof Code Block
 
 File: `components/log/ProofCodeBlock.tsx`
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 | Property | Class or pattern |
 | -------- | ---------------- |
@@ -454,13 +461,13 @@ Last updated: 2026-12-23
 | Shadow | None |
 | Accent usage | Shared `bg-success` progress indicator |
 
-**Pattern notes:** Keep Wide shot and Close-up in equal columns. Use the native camera/file picker (`accept="image/*"`, `capture="environment"`), show the local preview during upload and after completion, and revoke its object URL when replaced or unmounted. Use the server-returned folder and upload policy; show progress, allow retry for network/provider failures, and let users replace/remove a file. Each slot reports its ImageKit `fileId` to the form; activity submission remains disabled until Feature 13.
+**Pattern notes:** Keep Wide shot and Close-up in equal columns. Use the native camera/file picker (`accept="image/*"`, `capture="environment"`), show the local preview during upload and after completion, and revoke its object URL when replaced or unmounted. Use the server-returned folder and upload policy; show progress, allow retry for network/provider failures, and let users replace/remove a file. Each slot reports its ImageKit `fileId` to the form; submission waits until both private uploads, the category, and the proof code are ready.
 
 ### Log Activity Result
 
 File: `components/log/LogActivityResult.tsx`
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 | Property | Class or pattern |
 | -------- | ---------------- |
@@ -475,4 +482,46 @@ Last updated: 2026-12-23
 | Shadow | `shadow-xs` |
 | Accent usage | Shared semantic submission `StatusBadge` |
 
-**Pattern notes:** Show the status from a server-supplied mock result, not a component arm check. Keep “Activity preview” and the explicit not-uploaded/not-saved copy visible with either status, and use “Log another” to return to the form.
+**Pattern notes:** Render the real server result and participant-safe status: Arms A/B appear as “Logged,” while Arm C appears as pending review; never branch on or display an arm or audit-sampling state. Show EcoPoints only when the server includes an immediately available credit. “Log another” clears both upload slots, requests a fresh proof code, and refreshes weekly progress.
+
+### My Submissions
+
+Files: `app/submissions/page.tsx`, `components/submissions/SubmissionsDashboard.tsx`, `components/submissions/SubmissionList.tsx`, `components/submissions/SubmissionRow.tsx`
+
+Last updated: 2026-12-24
+
+| Property | Class or pattern |
+| -------- | ---------------- |
+| Background | `bg-background` page; `bg-card` list; `bg-muted` tabs and thumbnail fallback |
+| Border | `border border-border`; rows use `divide-y divide-border` |
+| Border radius | `rounded-xl` list; `rounded-lg` tabs and 40px thumbnails |
+| Text — primary | `text-foreground` for page and category headings |
+| Text — secondary | `text-muted-foreground`; rejection guidance uses `text-danger` |
+| Text sizes | `text-h2` page title; `text-body` row/title/tabs; `text-caption` reason/date/context |
+| Spacing | Row `px-4 py-4 md:px-6`; content uses `gap-3` |
+| Hover and focus | Shared `buttonVariants`; tabs use the existing visible semantic focus ring |
+| Shadow | `shadow-xs` on the divided list |
+| Accent usage | `text-success` for wallet-visible credited points; shared `StatusBadge` for lifecycle status |
+
+**Pattern notes:** Follow the supplied `my_submissions.png` composition with page action, C-only status tabs/counts, a divided list, 40px signed WIDE thumbnails, and right-aligned credit/status. The API scopes all rows to the session user; A/B always read “Logged” with no review details or counts. Arm C sees mapped rejection guidance instead of raw reason codes. Poll every configured interval only while a participant-visible row is pending; do not add a detail route or expose audit state.
+
+### Wallet Dashboard
+
+Files: `components/wallet/WalletDashboard.tsx`, `components/wallet/WalletLedgerList.tsx`
+
+Last updated: 2026-12-24
+
+| Property | Class or pattern |
+| -------- | ---------------- |
+| Background | One focal `bg-accent` balance panel; `bg-card` divided ledger; `bg-muted` row icon tiles |
+| Border | `border border-border` panels; `divide-y divide-border` between ledger rows |
+| Border radius | `rounded-xl` panels; `rounded-lg` icon tiles |
+| Text — primary | `text-accent-foreground` in the focal panel; `text-foreground` on the ledger |
+| Text — secondary | `text-muted-foreground`; positive credits use `text-success` |
+| Text sizes | `text-stat`, `text-h3`, `text-body`, `text-caption`; amounts use `font-mono tabular-nums` |
+| Spacing | Dashboard sections use `gap-6`; panel `p-5 md:p-6`; rows `px-4 py-3 md:px-6` |
+| Hover state | Rows are informational, not clickable; load-more uses the shared button focus style |
+| Shadow | `shadow-xs` on the balance and ledger panels |
+| Accent usage | Keep spendable balance as the only `bg-accent` feature panel; render zero-credit rows neutrally |
+
+**Pattern notes:** Keep the page in balance → daily cap meter → divided ledger order. Explain that held EcoPoints reserve active auction bids, use signed amounts for ledger deltas, show zero-credit EARN entries as `0 EcoPoints`, and preserve the existing empty-state copy. The AppShell chip and wallet page read through the same user-scoped `useWallet` query cache.

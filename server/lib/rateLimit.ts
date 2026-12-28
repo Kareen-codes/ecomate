@@ -39,3 +39,4 @@ function createUserRateLimit(max: number): (clerkUserId: string, request: Reques
 
 export const uploadAuthRateLimit = createUserRateLimit(config.UPLOAD_AUTH_RATE_LIMIT_PER_MIN);
 export const proofCodeRateLimit = createUserRateLimit(config.PROOF_CODE_RATE_LIMIT_PER_MIN);
+export const submissionRateLimit = createUserRateLimit(config.SUBMISSION_RATE_LIMIT_PER_MIN);

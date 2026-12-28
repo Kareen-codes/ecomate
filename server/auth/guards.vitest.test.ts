@@ -56,6 +56,14 @@ describe("server authorization guards", () => {
     expect(() =>
       requireCapability({ role: "USER", arm: "A", onboardedAt: null }, "guides"),
     ).not.toThrow();
+    expect(() =>
+      requireCapability({ role: "USER", arm: "B", onboardedAt: new Date() }, "wallet"),
+    ).not.toThrow();
+    expectAccessError(
+      () => requireCapability({ role: "USER", arm: "A", onboardedAt: new Date() }, "wallet"),
+      "FORBIDDEN",
+      403,
+    );
     expectAccessError(
       () => requireCapability({ role: "USER", arm: "A", onboardedAt: null }, "challenges"),
       "FORBIDDEN",

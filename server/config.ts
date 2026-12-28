@@ -1,5 +1,6 @@
 import "server-only";
 import { CONSENT_VERSION } from "@/shared/content/consent";
+import { POLL_INTERVALS_MS } from "@/shared/config";
 
 export const ARM_ASSIGNMENT_LOCK_ID = 681470214;
 
@@ -13,6 +14,7 @@ export const config = {
   UPLOAD_MAX_BYTES: 5_000_000,
   UPLOAD_AUTH_RATE_LIMIT_PER_MIN: 10,
   PROOF_CODE_RATE_LIMIT_PER_MIN: 3,
+  SUBMISSION_RATE_LIMIT_PER_MIN: 3,
   PROOF_FOLDER_PREFIX: "/proofs",
   BID_LIMIT_PER_MIN: 10,
   PERSONAL_CHALLENGE_CADENCE_DAYS: 7,
@@ -33,11 +35,7 @@ export const config = {
   PROOF_CODE_TTL_MINUTES: 30,
   PROOF_CODE_ALPHABET: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
   SIGNED_URL_TTL_SECONDS: 300,
-  POLL_INTERVALS_MS: {
-    reviewQueue: 15_000,
-    notifications: 30_000,
-    activeListing: 10_000,
-  },
+  POLL_INTERVALS_MS,
 } as const;
 
 export const ARM_RULES = {

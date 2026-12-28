@@ -12,6 +12,28 @@ describe("API error responses", () => {
     });
   });
 
+  it("returns actionable messages for validation and proof-code failures", async () => {
+    const invalidRequest = apiErrorResponse(
+      new AppError("VALIDATION_ERROR"),
+      "POST /api/proof-codes",
+    );
+    const invalidCode = apiErrorResponse(new AppError("PROOF_CODE_INVALID"), "POST /api/submissions");
+
+    expect(await invalidRequest.json()).toEqual({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "The request is missing required information or contains invalid values.",
+      },
+    });
+    expect(await invalidCode.json()).toEqual({
+      error: {
+        code: "PROOF_CODE_INVALID",
+        message:
+          "This proof code is invalid, expired, or already used. Request a new code and try again.",
+      },
+    });
+  });
+
   it("does not expose unexpected error details", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
 

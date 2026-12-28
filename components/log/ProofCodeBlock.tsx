@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type JSX } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountdownTimer } from "@/components/log/CountdownTimer";
 
@@ -9,6 +9,7 @@ type ProofCodeBlockProps = Readonly<{
   code: string | null;
   secondsRemaining: number;
   isLoading: boolean;
+  isRestoring: boolean;
   error: string | null;
   onRetry: () => void;
 }>;
@@ -17,6 +18,7 @@ export function ProofCodeBlock({
   code,
   secondsRemaining,
   isLoading,
+  isRestoring,
   error,
   onRetry,
 }: ProofCodeBlockProps): JSX.Element {
@@ -53,9 +55,16 @@ export function ProofCodeBlock({
         ) : null}
       </div>
       <div className="flex items-center justify-between gap-3">
-        <code className="text-stat font-mono font-semibold text-foreground">
-          {code ?? (isLoading ? "Generating…" : "Unavailable")}
-        </code>
+        {code ? (
+          <code className="text-stat font-mono font-semibold text-foreground">{code}</code>
+        ) : isLoading ? (
+          <span aria-live="polite" className="inline-flex items-center gap-2 text-stat font-semibold text-foreground">
+            <Loader2 aria-hidden="true" className="size-6 shrink-0 animate-spin text-primary motion-reduce:animate-none" />
+            <span>{isRestoring ? "Restoring saved code…" : "Generating…"}</span>
+          </span>
+        ) : (
+          <code className="text-stat font-mono font-semibold text-foreground">Unavailable</code>
+        )}
         <Button
           disabled={!code}
           onClick={() => void copyCode()}
