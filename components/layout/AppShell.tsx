@@ -1,10 +1,10 @@
 "use client";
 
 import { SignOutButton, UserButton } from "@clerk/nextjs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Bell, ChevronLeft, ChevronRight, Ellipsis, Leaf, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,15 +16,18 @@ import {
 import { EcoPointsAmount } from "@/components/shared/EcoPointsAmount";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { ShellLoading } from "@/components/layout/ShellLoading";
+import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { useSessionStart } from "@/hooks/useSessionStart";
 import { usePostHogIdentity } from "@/hooks/usePostHogIdentity";
+import { useWallet } from "@/hooks/useWallet";
 import {
   getUserNavigation,
   isNavigationItemActive,
   splitMobileNavigation,
   type UserNavItem,
 } from "@/components/layout/navigation";
-import { useMe } from "@/hooks/useMe";
+import { MeApiError, useMe } from "@/hooks/useMe";
+import { signInUrl } from "@/shared/auth/redirects";
 
 type AppShellProps = Readonly<{
   children: ReactNode;
@@ -120,46 +123,83 @@ function UserShellFallback({
 
 export function AppShell({ children }: AppShellProps) {
   const profile = useMe();
+  const router = useRouter();
+  const walletEnabled =
+    profile.data?.role === "USER" &&
+    Boolean(profile.data.onboardedAt) &&
+    profile.data.capabilities.includes("wallet");
+  const wallet = useWallet(walletEnabled);
   usePostHogIdentity(profile.data);
   useSessionStart(profile.data);
   const pathname = usePathname() ?? "/home";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
+  useEffect(() => {
+    if (profile.error instanceof MeApiError && profile.error.status === 401) {
+      router.replace(signInUrl(pathname === "/log" ? "/log" : undefined));
+    }
+  }, [pathname, profile.error, router]);
+
   if (profile.isPending) {
-    return <ShellLoading kind="user">{children}</ShellLoading>;
+    return (
+      <>
+        <OfflineBanner />
+        <ShellLoading kind="user">{children}</ShellLoading>
+      </>
+    );
+  }
+
+  if (profile.error instanceof MeApiError && profile.error.status === 401) {
+    return (
+      <>
+        <OfflineBanner />
+        <ShellLoading kind="user">{children}</ShellLoading>
+      </>
+    );
   }
 
   if (profile.isError || !profile.data) {
     return (
-      <UserShellFallback
-        description="Reload the page to try loading your account again."
-        onRetry={() => void profile.refetch()}
-      >
-        {children}
-      </UserShellFallback>
+      <>
+        <OfflineBanner />
+        <UserShellFallback
+          description="We couldn’t load your EcoMate account. Check your connection and try again."
+          onRetry={() => void profile.refetch()}
+        >
+          {children}
+        </UserShellFallback>
+      </>
     );
   }
 
   if (profile.data.role !== "USER") {
     return (
-      <UserShellFallback
-        description="Open the area available to your account and try again."
-        onRetry={() => void profile.refetch()}
-      >
-        {children}
-      </UserShellFallback>
+      <>
+        <OfflineBanner />
+        <UserShellFallback
+          description="Open the area available to your account and try again."
+          onRetry={() => void profile.refetch()}
+        >
+          {children}
+        </UserShellFallback>
+      </>
     );
   }
 
   const member = profile.data;
+  const walletBalance = member.capabilities.includes("wallet")
+    ? (wallet.data?.pages[0]?.balance ?? null)
+    : null;
   const navItems = getUserNavigation(member.capabilities);
   const { primaryItems, moreItems } = splitMobileNavigation(navItems);
   const hasMoreItems = moreItems.length > 0;
   const pageTitle = navItems.find((item) => isNavigationItemActive(pathname, item.href))?.label ?? "EcoMate";
 
   return (
-    <div className={`min-h-dvh bg-background ${sidebarCollapsed ? "lg:pl-16" : "lg:pl-60"}`}>
+    <>
+      <OfflineBanner />
+      <div className={`min-h-dvh bg-background ${sidebarCollapsed ? "lg:pl-16" : "lg:pl-60"}`}>
       <aside
         aria-label="Main navigation"
         className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-card transition-[width] duration-150 ease-out lg:flex ${sidebarCollapsed ? "w-16" : "w-60"}`}
@@ -235,7 +275,7 @@ export function AppShell({ children }: AppShellProps) {
             {pageTitle}
           </h2>
           <div className="flex shrink-0 items-center gap-2">
-            <EcoPointsChip balance={member.balance} />
+            <EcoPointsChip balance={walletBalance} />
             <NotificationLink unreadCount={member.unreadCount} />
             <span className="lg:hidden">
               <UserButton />
@@ -304,6 +344,7 @@ export function AppShell({ children }: AppShellProps) {
           </nav>
         </SheetContent>
       </Sheet>
-    </div>
+      </div>
+    </>
   );
 }

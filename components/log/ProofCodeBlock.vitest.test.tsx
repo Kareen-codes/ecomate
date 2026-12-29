@@ -10,6 +10,7 @@ describe("ProofCodeBlock", () => {
         code: "ABCD23",
         secondsRemaining: 872,
         isLoading: false,
+        isRestoring: false,
         error: null,
         onRetry: () => {},
       }),
@@ -28,12 +29,30 @@ describe("ProofCodeBlock", () => {
         code: null,
         secondsRemaining: 0,
         isLoading: true,
+        isRestoring: false,
         error: null,
         onRetry: () => {},
       }),
     );
 
     expect(markup).toContain("Generating…");
+    expect(markup).toContain("animate-spin");
     expect(markup).not.toContain("K7M2QX");
+  });
+
+  it("distinguishes restoring a cached code from requesting a new code", () => {
+    const markup = renderToStaticMarkup(
+      createElement(ProofCodeBlock, {
+        code: null,
+        secondsRemaining: 0,
+        isLoading: true,
+        isRestoring: true,
+        error: null,
+        onRetry: () => {},
+      }),
+    );
+
+    expect(markup).toContain("Restoring saved code…");
+    expect(markup).not.toContain("Generating…");
   });
 });

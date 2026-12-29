@@ -1,0 +1,1 @@
+export const walletQueryKey = (userId: string | null) => ["wallet", userId] as const;

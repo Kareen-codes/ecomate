@@ -8,7 +8,7 @@
 - Lists: `?cursor=&limit=` (default 20, max 50). Response `{ data, nextCursor }`
 - Ids are uuid. Timestamps ISO 8601 UTC
 - `params` is a Promise in Next.js 16. Always `await params`
-- Client sends `Idempotency-Key` header on submissions, listings, bids, redemptions
+- Client sends `Idempotency-Key` on listings, bids, and redemptions. `POST /api/submissions` deliberately does not use that header; the consumed proof code is its natural retry key
 - Ledger keys come from entity ids, never from the client
 
 ---
@@ -45,8 +45,8 @@ Access: U = onboarded USER, A = ADMIN, S = signed in. Arm in brackets = capabili
 
 | Method | Path                    | Access | Notes                                                                                  |
 | ------ | ----------------------- | ------ | -------------------------------------------------------------------------------------- |
-| POST   | /api/submissions        | U      | `{ categoryId, proofCode, photos: [{ kind, fileId }], challengeId?, templateId?, note? }` |
-| GET    | /api/submissions        | U      | Own. `?status=`                                                                         |
+| POST   | /api/submissions        | U      | `{ categoryId, proofCode, photos: [{ kind, fileId }], challengeId?, templateId?, note? }`. No `Idempotency-Key`; matching consumed-code retries return the saved result |
+| GET    | /api/submissions        | U      | Own rows only. `?status=&cursor=`; status counts/filters only for Arm C. No item-by-ID route |
 
 ### Challenges
 
@@ -105,7 +105,7 @@ Access: U = onboarded USER, A = ADMIN, S = signed in. Arm in brackets = capabili
 
 ## Modules
 
-All functions take `db` or `tx` first. Callers open transactions for multi-step writes.
+All functions take `db` or `tx` first. Each function documents its transaction boundary; lower-level mutations use the caller-owned transaction.
 
 ### `study`
 
@@ -140,14 +140,17 @@ All functions take `db` or `tx` first. Callers open transactions for multi-step 
 | Function                              | Rules                                                                                              |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `issueProofCode(db, user)`            | Random code. Expires after `PROOF_CODE_TTL_MINUTES` minutes                                                  |
-| `create(db, user, input)`             | One tx. Code owned, unused, unexpired. Both photos WIDE and CLOSE_UP, each verified. Consumes code |
-| `create` status                       | Arm C: PENDING. Arms A/B: UNREVIEWED, or PENDING when random < `AUDIT_SAMPLE_RATE` (`audit_selected`) |
-| `create` credit                       | Arm B only: `earn()` in the same tx. Requested = challenge `reward_points` or category `base_points` |
-| `create` links                        | `challengeId` needs membership and active window. `templateId` must equal the current weekly template and the user's non-rejected logs for it this week must be fewer than `target_count`, else CONFLICT |
-| weekly bonus                          | When linked logs reach `target_count`: pay the template `points` once with key `weekly:{userId}:{weekIndex}`. Arm B on the log that reaches it. Arm C when an approval reaches it. Arm A never. Event `challenge_completed { kind: weekly }` |
+| `create(db, user, input, verifiedPhotos, options)` | One tx after the route verifies both private uploads. Takes a per-user advisory transaction lock and locks the proof code; consumes an owned, unused, unexpired code and saves WIDE/CLOSE_UP photos |
+| `create` retry                        | The consumed proof code is the natural key. Same owner, category, and kind-to-file-ID pairs return the original result; payload mismatch is CONFLICT. Wrong owner, expired unused code, or consumed code without a submission is PROOF_CODE_INVALID |
+| `create` status                       | Arm C: PENDING. Arms A/B: UNREVIEWED, or internal PENDING when the injected random source selects an audit. Participant responses always serialize A/B as UNREVIEWED |
+| `create` credit                       | Arm B earns category `base_points` through `ledger.earn()` in the same tx, clamped to the daily cap. `creditedPoints` reports this category earn only; a weekly bonus is separate. Arm A receives no create-time credit; Arm C credit waits for review |
+| `create` links                        | `challengeId` is rejected with VALIDATION_ERROR until Feature 20. `templateId` must be the current ACTIVE weekly template, not FOLLOW_UP, and the user's non-rejected logs for it this week must be below `target_count`, else CONFLICT |
+| weekly bonus                          | When linked logs reach `target_count`: Arm B earns template `points` once with key `weekly:{userId}:{weekIndex}`; Arms A/B record `challenge_completed { kind: weekly }` at creation. Arm C completion and credit wait for approval |
 | `review(db, admin, id, input)`        | Lock row. Must be PENDING and arm C. Write review_log. Approved: `earn()`, set `credited_points`    |
 | `audit(db, admin, id, input)`         | PENDING and `audit_selected` only. Write AUDIT log, set status. Never touches ledger               |
-| `listOwn`, `listQueue`                | Queue: arm C first, oldest first                                                                   |
+| `listOwn(db, user, query)`            | Every row and cursor anchor are scoped to `user.id`; stable descending timestamp/ID cursor. Arms A/B serialize all review states as UNREVIEWED, with no status tabs/counts or rejection guidance. Arm C gets lifecycle filters/counts and mapped rejection guidance |
+| `listOwn` serialization               | Include credited points only for wallet-capable users; sign only the owner's WIDE-photo thumbnail. Never return `audit_selected` or raw reason codes |
+| `listQueue`                           | Queue: arm C first, oldest first                                                                   |
 | `signedPhotoUrls(sub, viewer)`        | Owner or ADMIN only. Expires after `SIGNED_URL_TTL_SECONDS`                                        |
 
 `review` routes by arm: arm C submissions use REVIEW, arm A/B submissions use AUDIT. One route, module decides.
@@ -156,7 +159,7 @@ All functions take `db` or `tx` first. Callers open transactions for multi-step 
 
 | Function                         | Rules                                                                    |
 | -------------------------------- | ------------------------------------------------------------------------ |
-| `currentWeekly(db, now)`         | `templates[floor((now − study_start) / cadence) % count]`. None in FOLLOW_UP |
+| `currentWeekly(db, now)`         | Active templates rotate by `floor((Lagos calendar days since study_start) / cadence) % count`; returns the template and `weekIndex`, or none in FOLLOW_UP |
 | `get(db, user, id)`              | Detail. Returns `meetupNote` only to members                             |
 | `weeklyProgress(db, user, now)`  | `{ template, count, target, done }`. Arm C counts APPROVED, arms A and B count non-rejected |
 | `create(db, admin, input)`       | Rejected in FOLLOW_UP                                                    |
@@ -169,10 +172,10 @@ All functions take `db` or `tx` first. Callers open transactions for multi-step 
 
 | Function                                   | Rules                                                                    |
 | ------------------------------------------ | ------------------------------------------------------------------------ |
-| `earn(tx, userId, requested, key, meta)`   | Clamp to daily cap. FOLLOW_UP credits 0. Always writes an entry          |
+| `earn(tx, userId, requested, key, ref, meta)` | Clamp to daily cap. FOLLOW_UP credits 0. Always writes an entry and event |
 | `spend(tx, userId, amount, key, ref)`      | Needs spendable ≥ amount. Else `INSUFFICIENT_POINTS`                     |
-| `hold`, `release`                          | Move `held`. Hold needs spendable ≥ amount                               |
-| `transfer(tx, fromId, toId, amount, key)`  | Two rows: `:out`, `:in`. Not subject to earn cap                         |
+| `hold`, `release`                          | Move `held`. Hold needs spendable ≥ amount; both require `ref`            |
+| `transfer(tx, fromId, toId, amount, key, ref)` | Two rows: `:out`, `:in`. Not subject to earn cap; requires `ref`       |
 | `remainingDailyCap(tx, userId)`            | `DAILY_EARN_CAP` minus EARN today (`TIMEZONE`)                           |
 | `getWallet(db, userId, cursor)`            | Balance, held, ledger page                                               |
 

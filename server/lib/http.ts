@@ -115,7 +115,8 @@ export function handle<TBody, TParams = undefined, TQuery = undefined>(
         bodyInput = undefined;
       } else {
         try {
-          bodyInput = await request.json();
+          const rawBody = await request.text();
+          bodyInput = rawBody.trim() ? JSON.parse(rawBody) : undefined;
         } catch {
           throw new AppError("VALIDATION_ERROR");
         }

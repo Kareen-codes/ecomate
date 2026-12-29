@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminSummary } from "@/shared/schemas/admin";
 import type { MeResponse } from "@/shared/schemas/me";
 import { useAdminSummary } from "@/hooks/useAdminSummary";
-import { useMe } from "@/hooks/useMe";
+import { MeApiError, useMe } from "@/hooks/useMe";
+import { useWallet } from "@/hooks/useWallet";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -13,10 +14,16 @@ import { Leaf } from "lucide-react";
 const queryMocks = vi.hoisted(() => ({
   useAdminSummary: vi.fn(),
   useMe: vi.fn(),
+  useWallet: vi.fn(),
 }));
 
 vi.mock("@/hooks/useAdminSummary", () => ({ useAdminSummary: queryMocks.useAdminSummary }));
-vi.mock("@/hooks/useMe", () => ({ useMe: queryMocks.useMe }));
+vi.mock("@/hooks/useMe", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/useMe")>();
+
+  return { ...actual, useMe: queryMocks.useMe };
+});
+vi.mock("@/hooks/useWallet", () => ({ useWallet: queryMocks.useWallet }));
 vi.mock("@/hooks/useSessionStart", () => ({ useSessionStart: vi.fn() }));
 
 vi.mock("@clerk/nextjs", async () => {
@@ -38,7 +45,10 @@ vi.mock("next/link", async () => {
   };
 });
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/home" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/home",
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 
 vi.mock("@/components/ui/sheet", async () => {
   const { createElement, Fragment } = await import("react");
@@ -59,11 +69,11 @@ const userProfile: MeResponse = {
   id: "00000000-0000-4000-8000-000000000001",
   displayName: "EcoMate member",
   role: "USER",
-  arm: "A",
-  balance: 125,
+  arm: "C",
+  balance: 999,
   onboardedAt: "2026-12-17T00:00:00.000Z",
   phase: "ACTIVE",
-  capabilities: ["log", "challenges", "auction", "wallet", "rewards"],
+  capabilities: ["guides", "log", "weekly", "challenges", "auction", "wallet", "rewards", "personalisation"],
   pseudonym: "abcdef123456",
   unreadCount: 3,
   dueSurvey: null,
@@ -89,12 +99,30 @@ const adminSummary: AdminSummary = {
   openSurvey: null,
 };
 
+const armAProfile: MeResponse = {
+  ...userProfile,
+  arm: "A",
+  balance: null,
+  capabilities: ["guides", "log", "weekly"],
+};
+
+function walletResult(balance = 125): ReturnType<typeof useWallet> {
+  return {
+    data: {
+      pages: [{ balance }],
+      pageParams: [null],
+    },
+  } as unknown as ReturnType<typeof useWallet>;
+}
+
 function meResult(
   data: MeResponse | undefined,
   state: "success" | "pending" | "error" = "success",
+  error?: Error,
 ): ReturnType<typeof useMe> {
   return {
     data,
+    error,
     isPending: state === "pending",
     isError: state === "error",
     refetch: vi.fn(),
@@ -120,6 +148,7 @@ function renderMarkup(element: ReactNode): string {
 describe("responsive application shells", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    queryMocks.useWallet.mockReturnValue(walletResult());
   });
 
   it("renders the USER navigation from capabilities with mobile overflow and desktop sidebar", () => {
@@ -143,6 +172,7 @@ describe("responsive application shells", () => {
     expect(markup).toContain("More navigation");
     expect(markup).toContain("3");
     expect(markup).toContain("125");
+    expect(markup).not.toContain("999");
     expect(markup).toContain("EP");
     expect(markup).toContain("bg-warning-subtle text-warning");
     expect(markup).not.toContain("EcoPoints</span>");
@@ -160,6 +190,17 @@ describe("responsive application shells", () => {
     expect(markup).toContain("pb-24");
   });
 
+  it("keeps wallet visibility out of the shell when the capability is absent", () => {
+    vi.mocked(useMe).mockReturnValue(meResult(armAProfile));
+
+    const markup = renderMarkup(createElement(AppShell, null, "Protected content"));
+
+    expect(queryMocks.useWallet).toHaveBeenCalledWith(false);
+    expect(markup).not.toContain('href="/wallet"');
+    expect(markup).not.toContain("125");
+    expect(markup).not.toContain("EcoPoints");
+  });
+
   it("keeps USER page content rendered across loading, failure, and client role-mismatch states", () => {
     vi.mocked(useMe).mockReturnValue(meResult(undefined, "pending"));
     const loadingMarkup = renderMarkup(createElement(AppShell, null, "Protected content"));
@@ -168,8 +209,15 @@ describe("responsive application shells", () => {
 
     vi.mocked(useMe).mockReturnValue(meResult(undefined, "error"));
     const errorMarkup = renderMarkup(createElement(AppShell, null, "Protected content"));
-    expect(errorMarkup).toContain("Reload the page to try loading your account again.");
+    expect(errorMarkup).toContain("We couldn’t load your EcoMate account. Check your connection and try again.");
     expect(errorMarkup).toContain("Protected content");
+
+    vi.mocked(useMe).mockReturnValue(
+      meResult(undefined, "error", new MeApiError(401, "Not signed in")),
+    );
+    const unauthenticatedMarkup = renderMarkup(createElement(AppShell, null, "Protected content"));
+    expect(unauthenticatedMarkup).toContain('aria-busy="true"');
+    expect(unauthenticatedMarkup).not.toContain("Check your connection and try again.");
 
     vi.mocked(useMe).mockReturnValue(meResult(adminProfile));
     const wrongRoleMarkup = renderMarkup(

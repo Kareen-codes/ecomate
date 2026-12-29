@@ -32,10 +32,10 @@ Update this file after every completed feature. Any AI agent reading this should
 
 - [x] 09 Guides (persisted summaries and sorting lists, active-category grid, focused reader, existing event route tracking, and migration/seed preservation tests)
 - [x] 10 Log Activity — Full UI (protected `/log` route, six local mock categories, guide preselection aliases, fixed proof code/countdown, local photo slots and presentation states, and capability-driven result states; no activity database/API/upload/save; focused tests, typecheck, and lint pass)
-- [ ] 11 Uploads and Proof Codes (implemented; test-DB authentication and live ImageKit phone-upload verification remain pending)
-- [ ] 12 Wallet and Ledger (Arms B, C)
-- [ ] 13 Submission Create
-- [ ] 14 My Submissions
+- [ ] 11 Uploads and Proof Codes (proof-code persistence and mocked upload-policy checks pass; live two-photo USER upload remains pending)
+- [x] 12 Wallet and Ledger (Arms B, C; all eight Neon ledger invariant tests pass)
+- [x] 13 Submission Create (atomic proof/photo/event/ledger flow, safe POST result, current weekly progress, and real Log submission)
+- [x] 14 My Submissions (owner-only list API, C-only status/count tabs, participant-safe rows, signed thumbnails, mapped rejection guidance, cursor paging, and pending-only polling)
 
 ### Phase 4 — Review and Home
 
@@ -126,3 +126,8 @@ _Add notes here as the build progresses — workarounds, patterns, anything that
 - 2026-12-23: For the Home visual refinement, typecheck, lint, production build, focused Home/shell tests, and all 14 Node tests pass. The full Vitest run had four slow database test timeouts at the default five seconds; a serial diagnostic confirmed slow remote DB work and encountered a reset deadlock after the onboarding assignment exceeded 20 seconds. No Home UI tests failed.
 - 2026-12-23: Feature 10 revised verification: all 19 focused Log Activity/Guide tests, typecheck, lint, and scoped diff checks pass. No database-backed feature tests are needed for the mock-only Log flow; the prior full Vitest run's database integration failures were caused by rejected `DATABASE_URL_TEST` authentication.
 - 2026-12-23: Feature 11's 27 focused UI, ImageKit-mock, proof-code-generator, and Arcjet tests pass; typecheck, lint, production build, and `git diff --check` pass. The proof-code persistence test could not reach its assertions because the configured test DB rejected authentication; live upload verification also needs ImageKit credentials and a signed-in USER session.
+- 2026-12-24: Feature 13 contract exception: `POST /api/submissions` does not use `Idempotency-Key`; retries use the consumed proof code and must match category plus both kind-to-file-ID pairs. `challengeId` remains rejected until Feature 20.
+- 2026-12-24: Feature 13 passes nine Neon submission integration tests, 26 focused route/schema/Log/time tests, typecheck, lint, production build, and `git diff --check`. Feature 13 is complete; Features 11 and 12 remain pending and `Next` remains Feature 11.
+- 2026-12-24: Feature 14 adds list-only `GET /api/submissions`, strictly scopes rows and cursor anchors to the authenticated user, and never accepts a user ID. Arms A/B receive only UNREVIEWED/Logged rows; Arm C alone receives review tabs/counts and mapped reason guidance. No detail route or schema migration was added.
+- 2026-12-24: Feature 14 passes four Neon list-isolation/status/cursor tests, 36 focused route/schema/UI tests, typecheck, lint, production build, and `git diff --check`. Feature 14 is complete; Features 11 and 12 remain pending and `Next` remains Feature 11.
+- 2026-12-28: Feature 11's proof-code active/reuse/expiry persistence case and 14 focused ImageKit-mock, proof-code, photo-slot, and Arcjet tests pass. Live two-photo upload through a signed-in USER session remains unverified, so Feature 11 stays pending. Feature 12 passes all eight Neon ledger invariant tests plus the Lagos-day boundary test (with a 30-second database-test timeout) and is complete; `Next` remains Feature 11.

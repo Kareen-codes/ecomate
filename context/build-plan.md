@@ -25,11 +25,11 @@ Every session:
 
 **UI:**
 
-- The existing responsive landing page at `/` is the themed app entry page; do not replace it with a temporary setup page.
+- A themed page at `/` showing the three fonts and the status colours, used only to check the setup. Replaced by the real landing page in feature 03
 
 **Logic:**
 
-- Next.js 16 App Router, TypeScript strict, Tailwind v4, root-level `app/`, and `@/` alias mapped to the repository root
+- Next.js 16 App Router, TypeScript strict, Tailwind v4, `src/` directory, `@/` alias
 - Paste the Tweakcn `globals.css`. Apply the additions and overrides from `ui-tokens.md`
 - Load DM Sans, Lora, IBM Plex Mono in the root layout
 - shadcn/ui init. Add: button, input, textarea, select, checkbox, radio-group, label, dialog, sheet, dropdown-menu, popover, tabs, progress, skeleton, sonner, table, avatar. Restyle once in `components/ui/` to match `ui-tokens.md`
@@ -76,7 +76,7 @@ Every session:
 
 **Logic:**
 
-- Root-level `proxy.ts`: `clerkMiddleware`. Public: `/`, `/sign-in(.*)`, `/sign-up(.*)`. Everything else `auth.protect()`
+- `proxy.ts` in `src/`: `clerkMiddleware`. Public: `/`, `/sign-in(.*)`, `/sign-up(.*)`. Everything else `auth.protect()`
 - `server/auth/`: `getCurrentUser` (upsert `users` by `clerk_id`, role ADMIN if email is in `ADMIN_EMAILS`, arm null), `requireUser`, `requireOnboarded`, `requireRole`, `requireCapability`, `requirePage` for Server Components (redirects)
 - `server/lib/errors.ts`: `AppError`
 - `server/lib/http.ts`: `handle()` with the guard order from `auth-access.md`, Zod parse of params, query and body, per-request db opened and closed via `after()`, error mapping from `code-standards.md`. `ok()`
@@ -98,7 +98,7 @@ Every session:
 - `AppShell`: from `lg` a collapsible left sidebar (240px, 64px collapsed) with logo, nav and user block, plus a top bar with the EcoPoints chip and bell. Below `lg`: sticky header and bottom nav with a More sheet
 - Admin shell: left sidebar with Moderation (Review queue, Appeals) and Operations (Challenges, Study and export), count badges, study phase pill and Log out. Below `lg`: header with a menu button that opens the sidebar in a sheet
 - Shared components: `PageHeader`, `EmptyState`, `ErrorState`, `StatusBadge` (full mapping from `ui-tokens.md`), `EcoPointsAmount`, `DemoRewardBadge`, `ListRow`
-- Mock capabilities in `mocks/session.ts` with a dev-only switch for A, B, C to check each nav
+- Mock capabilities in `src/mocks/session.ts` with a dev-only switch for A, B, C to check each nav
 - `/home` placeholder page inside the shell
 
 **Logic:**
@@ -120,14 +120,14 @@ Every session:
 **Logic:**
 
 - `shared/schemas/events.ts`: the 16 event names and a payload schema per event
-- `server/modules/study`: `pseudonym(userId)` (first 12 hex of HMAC-SHA256 with `PSEUDONYM_SECRET`), `recordEvent(tx, e)` (inserts the internal `user_id` relation, arm, phase, and validated payload into `research_events`; skips ADMIN)
+- `server/modules/study`: `pseudonym(userId)` (first 12 hex of HMAC-SHA256 with `PSEUDONYM_SECRET`), `recordEvent(tx, e)` (inserts into `research_events` with arm, phase, pseudonym; skips ADMIN)
 - `server/lib/requestContext.ts`: AsyncLocalStorage. `handle()` starts a context. `recordEvent` pushes to it
 - `server/lib/posthog.ts`: one `posthog-node` client. After a successful handler, `after()` sends each collected event with `captureImmediate`, distinct id = pseudonym. Failures are logged and ignored
-- Root-level `instrumentation-client.ts`: `posthog-js` init, `defaults: "2026-08-30"`, `autocapture: false`. Identify with the pseudonym from `/api/me`. Never send name or email
+- `instrumentation-client.ts` in `src/`: `posthog-js` init, `defaults: "2026-08-30"`, `autocapture: false`. Identify with the pseudonym from `/api/me`. Never send name or email
 - `POST /api/events`: accepts only `session_started` and `guide_viewed`
 - `hooks/useSessionStart.ts`: fires `session_started` once per browser session
 - `/api/me` now returns the real pseudonym
-- Tests: ADMIN writes nothing. Row has internal `user_id`, arm, phase, and a payload without personal identifiers. Pseudonym is stable and 12 hex chars. Unknown event name returns VALIDATION_ERROR
+- Tests: ADMIN writes nothing. Row has arm and phase. Pseudonym is stable and 12 hex chars. Unknown event name returns VALIDATION_ERROR
 
 **Done when:** opening the app writes a `session_started` row and the same event appears in PostHog under the pseudonym.
 
@@ -235,12 +235,12 @@ Build with mock data. No upload or save.
 **Logic:**
 
 - `GET /api/uploads/auth`: Arcjet rate limit by user id. Returns ImageKit signed upload params
-- `server/modules/files`: `verifyUpload(fileId, { userId })`. Fetch file details from ImageKit. Check folder is `/proofs/{userId}/`, private, mime in `ALLOWED_MIME`, size at most `UPLOAD_MAX_BYTES`. On failure delete the file and throw `UPLOAD_INVALID`. Also `signedUrl(path)` using `SIGNED_URL_TTL_SECONDS`
-- `hooks/useProofUpload.ts`: get signed params and the server-computed user folder, call `upload()` with that folder and `isPrivateFile: true`, progress callback, abort on unmount. Returns `fileId`
+- `server/modules/files`: `verifyUpload(fileId, { userId })`. Fetch file details from ImageKit. Check folder is `/proofs/{userId}`, private, mime in `ALLOWED_MIME`, size at most `UPLOAD_MAX_BYTES`. On failure delete the file and throw `UPLOAD_INVALID`. Also `signedUrl(path)` using `SIGNED_URL_TTL_SECONDS`
+- `hooks/useProofUpload.ts`: get params, call `upload()` with folder `/proofs/{userId}`, `isPrivateFile: true`, progress callback, abort on unmount. Returns `fileId`
 - `PhotoSlot` file input: `accept="image/*" capture="environment"`. Shows local preview, progress, error with retry
 - `POST /api/proof-codes`: `issueProofCode`. If the user has an active unused unexpired code, return it. Otherwise create one with `PROOF_CODE_LENGTH` characters from an unambiguous alphabet using `crypto.randomInt`. Expiry `PROOF_CODE_TTL_MINUTES`
 - `hooks/useProofCode.ts`. Countdown reaches zero: show "Get a new code"
-- Wire `/log` photo slots and code block. Keep Submit disabled until Feature 13 adds submission creation
+- Wire `/log` photo slots and code block. Submit stays disabled until both photos are uploaded
 - Tests with mocked ImageKit: wrong folder, public file, wrong mime, oversize all delete the file and return `UPLOAD_INVALID`. Code reuse of an active code
 
 **Done when:** two photos upload from a phone, and are private in ImageKit under the user folder.
@@ -258,7 +258,7 @@ Build with mock data. No upload or save.
 
 **Logic:**
 
-- `server/modules/ledger`: `earn`, `spend`, `hold`, `release`, `transfer`, `remainingDailyCap`, `getWallet`. All take the caller's `tx`
+- `server/modules/ledger`: `earn`, `spend`, `hold`, `release`, `transfer`, `remainingDailyCap`, `getWallet`. Mutations (`earn`, `spend`, `hold`, `release`, `transfer`) take the caller's `tx`. `getWallet(db, userId, cursor)` is read-only and takes `db`
 - Every function: lock the user row with `.for("update")`, then check the idempotency key, then insert the entry, then update `users.balance` and `users.held`
 - `earn`: clamp to `remainingDailyCap`. FOLLOW_UP credits 0. Always writes an entry, even with 0. Records `ecopoints_credited { requested, credited, clamped }`
 - `spend` and `hold` need spendable (`balance - held`) at least the amount, else `INSUFFICIENT_POINTS`
